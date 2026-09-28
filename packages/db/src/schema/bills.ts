@@ -255,6 +255,10 @@ export const settlements = pgTable(
     sourceAccountId: uuid('source_account_id'),
     receivingAccountId: uuid('receiving_account_id'),
     matchedCaptureCandidateId: uuid('matched_capture_candidate_id'),
+    /** Transfer fee the participant paid on top (F8 row 3 fee expense). */
+    feeMinor: minor('fee_minor').notNull().default(0),
+    /** Bank reference from the proof (OCR pre-fill or typed). */
+    reference: text('reference'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -345,7 +349,7 @@ export const obligationNudges = pgTable(
       .notNull()
       .references(() => obligations.id),
     sentBy: uuid('sent_by').references(() => users.id),
-    kind: text('kind').$type<'manual' | 'scheduled'>().notNull().default('manual'),
+    kind: text('kind').$type<'manual' | 'scheduled' | 'payment_info_request'>().notNull().default('manual'),
     createdAt: createdAt(),
   },
   (t) => [index('obligation_nudges_obligation_idx').on(t.obligationId, t.createdAt)],

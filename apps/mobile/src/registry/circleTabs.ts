@@ -22,4 +22,5 @@ export const circleTabs: CircleTab[] = [
   { id: 'social.members', order: 40, titleKey: 'social:circleTabs.members', Component: lazy(() => import('@/features/social/MembersTab')) },
   { id: 'social.settings', order: 45, titleKey: 'social:circleTabs.settings', Component: lazy(() => import('@/features/social/SettingsTab')) },
   { id: 'bills', order: 20, titleKey: 'bills:circleTab', Component: lazy(() => import('@/features/bills/CircleBillsTab')) },
+  { id: 'payment-methods', order: 42, titleKey: 'settlement:circleTab', Component: lazy(() => import('@/features/payment-methods/CirclePaymentMethodsTab')) },
 ];

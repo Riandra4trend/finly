@@ -1,6 +1,7 @@
 export * from './common.ts';
 export * from './auth.ts';
 export * from './accounts.ts';
+export * from './settlement.ts';
 export * from './bills.ts';
 export * from './captures.ts';
 export * from './circles.ts';
