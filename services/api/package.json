@@ -19,6 +19,7 @@
     "@fastify/multipart": "^10.1.2",
     "@finly/db": "workspace:*",
     "@finly/domain": "workspace:*",
+    "@finly/parsers": "workspace:*",
     "@finly/validation": "workspace:*",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/ind": "^1.0.0",

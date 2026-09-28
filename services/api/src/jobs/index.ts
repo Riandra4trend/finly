@@ -5,4 +5,5 @@ export const jobs: JobDefinition[] = [
   (await import('./cleanup.ts')).default,
   (await import('./settlement-reminders.ts')).default,
   (await import('./receipts-ocr.ts')).default,
+  (await import('./capture-retention.ts')).default,
 ];

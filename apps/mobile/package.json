@@ -23,6 +23,7 @@
     "@finly/design-tokens": "workspace:*",
     "@finly/domain": "workspace:*",
     "@finly/i18n": "workspace:*",
+    "@finly/parsers": "workspace:*",
     "@finly/validation": "workspace:*",
     "@tanstack/react-query": "^5.104.0",
     "expo": "~57.0.25",

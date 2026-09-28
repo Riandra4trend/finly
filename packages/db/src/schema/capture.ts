@@ -37,6 +37,8 @@ export const captureSources = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     enabled: boolean('enabled').notNull().default(true),
+    /** Synthetic DEMO source (development and tests only; never in production). */
+    isDemo: boolean('is_demo').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('capture_sources_code_key').on(t.code)],
@@ -88,7 +90,7 @@ export const dedupeGroups = pgTable(
 
 /** Suggestions attached during enrichment (transfer pair, bill link, settlement match). */
 export interface CandidateSuggestion {
-  type: 'own_transfer' | 'bill_payment' | 'settlement_match' | 'balance_mismatch';
+  type: 'own_transfer' | 'bill_payment' | 'settlement_match' | 'existing_entry' | 'balance_mismatch';
   [key: string]: unknown;
 }
 
@@ -127,6 +129,18 @@ export const captureCandidates = pgTable(
     /** Unverified sources (for example email without DKIM) are never auto-confirmed. */
     verified: boolean('verified').notNull().default(true),
     reviewedAt: ts('reviewed_at'),
+    /** Proposed (or, once confirmed, posted) transaction type. */
+    txType: text('tx_type').$type<'expense' | 'income' | 'transfer'>(),
+    /** The other account of an own-account transfer (to for money out, from for money in). */
+    transferAccountId: uuid('transfer_account_id'),
+    /** The matching opposite-direction capture of an own-account transfer. */
+    pairCandidateId: uuid('pair_candidate_id'),
+    /** How ledgerAccountId was chosen: a remembered mapping, a guess, or the user. */
+    accountSource: text('account_source').$type<'mapping' | 'guess' | 'user'>(),
+    /** Category predicted at intake (learning compares it with the confirmed one). */
+    predictedCategoryId: uuid('predicted_category_id'),
+    /** Set when an auto-confirm rule confirmed it. */
+    autoConfirmRuleId: uuid('auto_confirm_rule_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

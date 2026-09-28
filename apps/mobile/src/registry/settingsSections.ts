@@ -20,4 +20,5 @@ export const settingsSections: SettingsSection[] = [
   { id: 'payment-methods', order: 20, Component: lazy(() => import('@/features/payment-methods/SettingsSection')) },
   { id: 'identity.profile', order: 10, Component: lazy(() => import('@/features/identity/ProfileSettingsSection')) },
   { id: 'identity.security', order: 11, Component: lazy(() => import('@/features/identity/SecuritySettingsSection')) },
+  { id: 'capture.settings', order: 30, Component: lazy(() => import('@/features/capture/SettingsSection')) },
 ];
