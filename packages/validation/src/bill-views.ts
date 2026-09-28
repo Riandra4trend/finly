@@ -59,7 +59,7 @@ export const BillParticipantView = z.object({
   weight: z.number().int(),
   customAmountMinor: z.number().int().nullable(),
   percentageBps: z.number().int().nullable(),
-  status: z.enum(['active', 'declined']),
+  status: z.enum(['active', 'declined', 'removed']),
 });
 export type BillParticipantView = z.infer<typeof BillParticipantView>;
 

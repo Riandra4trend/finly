@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 
+import { BillLifecyclePanel } from '@/features/lifecycle/BillLifecyclePanel';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/money';
@@ -293,6 +294,7 @@ export function PublishedBill({ bill }: { bill: BillDetail }) {
           );
         })}
       </Card>
+      <BillLifecyclePanel bill={bill} />
       {bill.me.isCreator ? (
         <Button label={t('payer.edit')} icon="create-outline" variant="secondary" onPress={() => router.push(`/bills/${bill.id}/edit`)} testID="bill-edit" />
       ) : null}
