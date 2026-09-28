@@ -19,4 +19,7 @@ export interface CircleTab {
 }
 
 export const circleTabs: CircleTab[] = [
+  { id: 'social.activity', order: 10, titleKey: 'social:circleTabs.activity', Component: lazy(() => import('@/features/social/ActivityTab')) },
+  { id: 'social.members', order: 40, titleKey: 'social:circleTabs.members', Component: lazy(() => import('@/features/social/MembersTab')) },
+  { id: 'social.settings', order: 45, titleKey: 'social:circleTabs.settings', Component: lazy(() => import('@/features/social/SettingsTab')) },
 ];

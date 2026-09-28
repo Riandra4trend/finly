@@ -211,6 +211,9 @@ importers:
       '@finly/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@finly/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       '@tanstack/react-query':
         specifier: ^5.104.0
         version: 5.104.0(react@19.2.3)
