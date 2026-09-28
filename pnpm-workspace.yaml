@@ -17,6 +17,9 @@ allowBuilds:
   # postinstall only validates the binary, which the @esbuild/<platform>
   # optional dependency already provides.
   esbuild: false
+  # tesseract.js (receipts stream, OCR): its only lifecycle script is
+  # "opencollective-postinstall" (a donation message), so it stays off.
+  tesseract.js: false
   # eslint-import-resolver-typescript (via eslint-config-expo) depends on it; its
   # postinstall only re-checks the native binding that optionalDependencies
   # already install, so it stays off.

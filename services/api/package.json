@@ -9,6 +9,7 @@
     "start": "node --env-file-if-exists=.env src/main.ts",
     "seed": "node --env-file-if-exists=.env src/seed/run.ts",
     "db:reset": "node --env-file-if-exists=.env src/seed/run.ts --reset",
+    "fixtures:receipts": "node src/modules/receipts/fixtures/render.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:fast": "tsc7 --noEmit",
     "test": "vitest run --maxWorkers=2"
@@ -19,6 +20,8 @@
     "@finly/db": "workspace:*",
     "@finly/domain": "workspace:*",
     "@finly/validation": "workspace:*",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/ind": "^1.0.0",
     "drizzle-orm": "^0.45.3",
     "fastify": "^5.12.5",
     "fastify-type-provider-zod": "^7.0.0",
@@ -26,7 +29,9 @@
     "jpeg-js": "^0.4.4",
     "jsqr": "^1.4.0",
     "pngjs": "^7.0.0",
+    "sharp": "^0.35.5",
     "socket.io": "^4.8.4",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
