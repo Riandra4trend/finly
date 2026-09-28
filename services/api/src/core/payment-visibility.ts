@@ -7,6 +7,7 @@
 // method goes through these functions. Masked values never contain the number.
 import { circleMembers, paymentMethodCircleShares, paymentMethodRevealLogs, paymentMethods, registryEntries } from '@finly/db';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { isBlockedEitherWay } from './access.ts';
 import { decryptAccountNumber } from './crypto.ts';
 import { db, type DbOrTx } from './db.ts';
 import { errors } from './errors.ts';
@@ -78,6 +79,8 @@ async function providers(executor: DbOrTx, rows: MethodRow[]): Promise<Map<strin
 
 /** Circles where both users are active members. */
 async function sharedCircles(executor: DbOrTx, a: string, b: string): Promise<string[]> {
+  // F2: nothing a user shares reaches someone they blocked or who blocked them.
+  if (await isBlockedEitherWay(a, b, executor)) return [];
   const rows = await executor
     .select({ circleId: circleMembers.circleId, userId: circleMembers.userId })
     .from(circleMembers)
