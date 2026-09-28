@@ -212,6 +212,11 @@ describe('heuristic extractor', () => {
     expect(parsed).toMatchObject({ direction: 'in', amountMinor: 25_000_000, accountHint: '4821', feeMinor: 250_000, reference: 'TRX20260928AB', counterpartyName: 'ANDI' });
   });
 
+  it('reads a fee-only notification as a fee', () => {
+    const parsed = extractHeuristic({ text: 'Biaya administrasi bulanan Rp 12.500 telah didebet dari rekening xxxx4821', channel: 'paste', receivedAt: received });
+    expect(parsed).toMatchObject({ direction: 'out', channelType: 'fee', amountMinor: 1_250_000, feeMinor: null, accountHint: '4821' });
+  });
+
   it('returns nothing without an amount', () => {
     expect(extractHeuristic({ text: 'Selamat datang di aplikasi', channel: 'paste', receivedAt: received })).toBeNull();
   });
