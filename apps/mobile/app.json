@@ -72,7 +72,8 @@
         {
           "color": "#0A8A6C"
         }
-      ]
+      ],
+      "./modules/notification-capture/app.plugin.js"
     ],
     "experiments": {
       "typedRoutes": false

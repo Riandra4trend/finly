@@ -11,3 +11,4 @@ export * from './bills.ts';
 export * from './receipts.ts';
 export * from './capture.ts';
 export * from './platform.ts';
+export * from './capture-channels.ts';

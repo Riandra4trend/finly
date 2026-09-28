@@ -1,0 +1,3 @@
+<!-- The listener service is added to the app manifest by the config plugin
+     (../../app.plugin.js), so apps that do not enable the plugin never declare it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
