@@ -26,4 +26,5 @@ export const modules: FinlyModule[] = [
   (await import('./bill-changes/index.ts')).default,
   (await import('./circle-balances/index.ts')).default,
   (await import('./guests/index.ts')).default,
+  (await import('./inbound-email/index.ts')).default,
 ];
