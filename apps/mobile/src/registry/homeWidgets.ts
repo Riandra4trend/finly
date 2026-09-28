@@ -13,4 +13,5 @@ export interface HomeWidget {
 
 export const homeWidgets: HomeWidget[] = [
   { id: 'shell.welcome', order: 100, Component: lazy(() => import('@/features/shell/WelcomeWidget')) },
+  { id: 'bills.debts', order: 30, Component: lazy(() => import('@/features/bills/HomeDebtsWidget')) },
 ];

@@ -19,4 +19,5 @@ export interface CircleTab {
 }
 
 export const circleTabs: CircleTab[] = [
+  { id: 'bills', order: 20, titleKey: 'bills:circleTab', Component: lazy(() => import('@/features/bills/CircleBillsTab')) },
 ];
