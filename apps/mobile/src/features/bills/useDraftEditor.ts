@@ -117,6 +117,8 @@ export function useDraftEditor(bill: BillDetail) {
     saveError,
     /** The version the next save or publish is based on. */
     version: () => versionRef.current,
+    /** True when every local edit reached the server. */
+    isSaved: () => savedEditRef.current === editRef.current,
     /** Apply an optimistic change that the server already has (self-claim toggles). */
     applyLocal: (fn: (d: Draft) => Draft) => setDraft(fn(draftRef.current)),
   };

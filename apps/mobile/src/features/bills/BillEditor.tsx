@@ -69,6 +69,8 @@ export function BillEditor({ bill }: { bill: BillDetail }) {
     setPublishing(true);
     try {
       await saveNow();
+      // Never publish an older saved version than what the creator sees.
+      if (!editor.isSaved()) throw new Error('draft_not_saved');
       const raw = await api.post<unknown>(`/v1/bills/${bill.id}/publish`, { expectedVersion: editor.version(), dueOn });
       queryClient.setQueryData(billKeys.detail(bill.id), BillDetail.parse(raw));
       void queryClient.invalidateQueries({ queryKey: ['bills', 'list'] });

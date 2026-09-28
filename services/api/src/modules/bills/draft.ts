@@ -209,8 +209,21 @@ export async function saveDraft(userId: string, billId: string, input: BillDraft
       sourceEntryId = (await loadSourcePayment(tx, userId, input.fromTransactionId)).entryId;
     }
 
-    // Participants: unique ids and users, the creator always included.
-    const participants = [...input.participants];
+    // Participants: unique ids and users, the creator always included. A draft
+    // without participants (for example a receipt scan's items only) keeps the
+    // current ones, so circle members preselected at creation are not lost.
+    const participants =
+      input.participants.length > 0
+        ? [...input.participants]
+        : (await tx.select().from(billParticipants).where(eq(billParticipants.billId, billId)).orderBy(billParticipants.position)).map((p) => ({
+            id: p.id,
+            userId: p.userId,
+            guestName: p.guestName,
+            guestPhone: p.guestPhone,
+            weight: p.weight,
+            customAmountMinor: p.customAmountMinor,
+            percentageBps: p.percentageBps,
+          }));
     if (!participants.some((p) => p.userId === userId)) {
       participants.unshift({ id: newId(), userId, guestName: null, guestPhone: null, weight: 1, customAmountMinor: null, percentageBps: null });
     }
