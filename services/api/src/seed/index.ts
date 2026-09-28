@@ -7,4 +7,5 @@ export const seedSteps: SeedStep[] = [
   (await import('./social.ts')).default,
   (await import('./money.ts')).default,
   (await import('./bills.ts')).default,
+  (await import('./capture.ts')).default,
 ];
