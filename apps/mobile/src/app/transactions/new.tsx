@@ -2,7 +2,7 @@
 // Saves online with an Idempotency-Key and a client id; when offline the
 // transaction goes to the outbox and is sent later without duplicates.
 import { useT } from '@finly/i18n/react';
-import type { ManualTransactionType, TransactionCreateInput } from '@finly/validation';
+import type { ManualTransactionType, TransactionCreateInput, TransactionDetail } from '@finly/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -48,10 +48,10 @@ export default function NewTransactionScreen() {
     const key = newIdempotencyKey();
     setSubmitting(true);
     try {
-      await api.post('/v1/transactions', body, { idempotencyKey: key });
+      const created = await api.post<TransactionDetail>('/v1/transactions', body, { idempotencyKey: key });
       toast.success(t('form.saved'));
       void invalidateMoney();
-      if (split) router.replace(`/bills/new?fromTransaction=${body.id}`);
+      if (split) router.replace(`/bills/new?fromTransaction=${created.id}`);
       else if (router.canGoBack()) router.back();
       else router.replace('/transaksi');
     } catch (error) {
