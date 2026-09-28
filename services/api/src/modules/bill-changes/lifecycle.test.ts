@@ -296,6 +296,26 @@ describe('edits after publishing', () => {
   });
 });
 
+describe('edits that move the date', () => {
+  it('reverses the old entries and posts the new version at the new date, still balanced', async () => {
+    const bill = await publishEqual('Martabak DEMO', 90_000);
+    const current = await getBill(andi, bill.id);
+    const newDate = new Date(Date.parse(current.occurredAt) - 3 * 86_400_000).toISOString();
+    const res = await call<BillChangeResult>(andi, 'POST', `/v1/bills/${bill.id}/edit`, { reason: 'Tanggal salah', draft: draftOf(current, { occurredAt: newDate }) });
+    expect(res.status).toBe(200);
+    for (const u of [andi, budi, citra]) expect(await billExpense(u.id, bill.id)).toBe(rupiah(30_000));
+    // Every entry still counted for the bill is dated at the new date.
+    const live = await t.database.db
+      .select()
+      .from(journalEntries)
+      .where(and(eq(journalEntries.billId, bill.id), eq(journalEntries.status, 'posted'), eq(journalEntries.kind, 'adjustment')));
+    expect(live.length).toBe(3);
+    for (const e of live) expect(e.occurredAt.toISOString()).toBe(newDate);
+    await everyEntryBalances();
+    await ledgerMatchesObligations([andi, budi, citra]);
+  });
+});
+
 describe('declines and voids', () => {
   it('"Bukan tagihanku" notifies the creator, voids only the decliner, and the next version reallocates', async () => {
     const bill = await publishEqual('Kopi DEMO', 60_000);
