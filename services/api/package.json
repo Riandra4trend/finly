@@ -5,10 +5,10 @@
   "description": "Finly API: Fastify 5 + zod, Socket.IO, PGlite (MVP)",
   "type": "module",
   "scripts": {
-    "dev": "node --watch --watch-preserve-output src/main.ts",
-    "start": "node src/main.ts",
-    "seed": "node src/seed/run.ts",
-    "db:reset": "node src/seed/run.ts --reset",
+    "dev": "node --env-file-if-exists=.env --watch --watch-preserve-output src/main.ts",
+    "start": "node --env-file-if-exists=.env src/main.ts",
+    "seed": "node --env-file-if-exists=.env src/seed/run.ts",
+    "db:reset": "node --env-file-if-exists=.env src/seed/run.ts --reset",
     "typecheck": "tsc --noEmit",
     "typecheck:fast": "tsc7 --noEmit",
     "test": "vitest run --maxWorkers=2"
