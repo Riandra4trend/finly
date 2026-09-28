@@ -31,9 +31,21 @@ async function currentSchema(): Promise<{ snapshot: Snapshot; hash: string }> {
   const k = kit();
   const snapshot = k.generateDrizzleJson(schema as unknown as Record<string, unknown>);
   const { id: _id, prevId: _prev, ...stable } = snapshot as Snapshot & { id?: string; prevId?: string };
-  const hash = createHash('sha256').update(JSON.stringify(stable)).digest('hex');
+  // Key order differs between runtimes (native ESM namespaces sort exports), so hash a canonical form.
+  const hash = createHash('sha256').update(canonicalJson(stable)).digest('hex');
   cached = { snapshot, hash };
   return cached;
+}
+
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
 }
 
 /** Hash of the current TypeScript schema snapshot. */
