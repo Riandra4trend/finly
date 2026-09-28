@@ -78,6 +78,27 @@ export function prepareCapture(input: CapturedText, registry: RegistryRelease, p
   return { outcome, candidate };
 }
 
+/**
+ * The quick-fill form for an unknown format (F1 item 4): the user typed the
+ * amount and direction; the raw text goes along for checking (encrypted, with retention).
+ */
+export function quickFillCandidate(input: CapturedText, fields: { amountMinor: number; direction: 'in' | 'out' }, sourceCode?: string | null): CaptureCandidateInputRaw {
+  return {
+    clientId: newIdempotencyKey(),
+    channel: input.channel,
+    sourceCode: sourceCode ?? input.sourceCode ?? null,
+    sourcePackage: input.channel === 'android_notification' ? (input.packageName ?? null) : null,
+    receivedAt: input.receivedAt ?? new Date().toISOString(),
+    direction: fields.direction,
+    amountMinor: fields.amountMinor,
+    currency: 'IDR',
+    confidence: { amount: 1, direction: 1, overall: 1 },
+    parserId: 'quick_fill',
+    parserVersion: '1',
+    rawText: input.text.slice(0, 4000),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Upload with an offline queue (structured candidates only; memory + retry)
 // ---------------------------------------------------------------------------

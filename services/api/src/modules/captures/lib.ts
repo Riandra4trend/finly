@@ -1,8 +1,8 @@
 // Shared capture-core helpers: the source registry (cached), DEMO sources,
 // channel-to-journal-source mapping and the realtime keys of capture screens.
-import { captureSources, ledgerAccounts } from '@finly/db';
+import { captureSources, ledgerAccounts, registryEntries } from '@finly/db';
 import type { JournalSource } from '@finly/domain';
-import { DEMO_SOURCES } from '@finly/parsers';
+import { DEMO_SOURCES, DEMO_TEMPLATES, type ParserTemplate, type RegistrySource } from '@finly/parsers';
 import type { CaptureChannel } from '@finly/validation';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { config } from '../../core/context.ts';
@@ -61,12 +61,50 @@ export function sourceName(sources: Map<string, SourceRow>, code: string | null 
   return sources.get(code)?.name ?? code;
 }
 
+/** Templates served to phones and used by server-side parsing. Only DEMO templates exist until real formats are verified (GAP-045). */
+export function releaseTemplates(): ParserTemplate[] {
+  return demoAllowed() ? [...DEMO_TEMPLATES] : [];
+}
+
+/** The registry as the parsers see it: verified identifiers only. */
+export async function registryForParsing(executor: DbOrTx = db): Promise<{ sources: RegistrySource[]; templates: ParserTemplate[] }> {
+  const sources = [...(await loadSources(executor)).values()].map((s) => ({
+    code: s.code,
+    name: s.name,
+    kind: s.kind,
+    androidPackages: isVerifiedSource(s) ? s.androidPackages : [],
+    emailSenderDomains: isVerifiedSource(s) ? s.emailSenderDomains : [],
+    verified: isVerifiedSource(s),
+    isDemo: s.isDemo,
+    enabled: s.enabled,
+  }));
+  return { sources, templates: releaseTemplates() };
+}
+
 /** Idempotent: inserts the DEMO sources (no packages, no email domains). */
 export async function ensureDemoSources(executor: DbOrTx = db): Promise<void> {
   for (const s of DEMO_SOURCES) {
     await executor
       .insert(captureSources)
       .values({ code: s.code, name: s.name, kind: s.kind, isDemo: true, enabled: true })
+      .onConflictDoNothing({ target: captureSources.code });
+  }
+  resetSourceCache();
+}
+
+/**
+ * Idempotent: every bank or e-wallet of the registry without a verified
+ * capture source gets a disabled, unverified one (no packages, no domains),
+ * so the release lists it as unsupported instead of guessing identifiers.
+ */
+export async function ensureUnverifiedSources(executor: DbOrTx = db): Promise<void> {
+  const entries = await executor.select().from(registryEntries);
+  const covered = new Set((await executor.select({ id: captureSources.registryEntryId }).from(captureSources)).map((r) => r.id));
+  for (const e of entries) {
+    if (covered.has(e.id)) continue;
+    await executor
+      .insert(captureSources)
+      .values({ code: e.code, name: e.shortName, kind: e.kind === 'ewallet' ? 'ewallet' : 'bank', registryEntryId: e.id, enabled: false })
       .onConflictDoNothing({ target: captureSources.code });
   }
   resetSourceCache();

@@ -193,6 +193,7 @@ const DIRECTION_RULES: readonly DirectionRule[] = [
   { re: /\bvirtual\s+account\b/i, direction: 'out', channelType: 'virtual_account', confidence: 0.85 },
   { re: /\btransfer\s+(keluar\s+)?(ke|kepada)\b|\bkirim\s+(uang|dana)\b|\bmengirim\b/i, direction: 'out', channelType: 'transfer', confidence: 0.9 },
   { re: /\b(pembayaran|bayar|membayar|pembelian|belanja|payment)\b/i, direction: 'out', channelType: 'bill_payment', confidence: 0.85 },
+  { re: /\bbiaya\s+(admin|administrasi|bulanan|layanan|transfer)\b|\badmin\s+fee\b|\bpotongan\s+admin\b/i, direction: 'out', channelType: 'fee', confidence: 0.8 },
   { re: /\b(debit|debet|db)\b/i, direction: 'out', channelType: null, confidence: 0.8 },
   { re: /\b(kredit|cr)\b/i, direction: 'in', channelType: null, confidence: 0.8 },
 ];

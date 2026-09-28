@@ -56,11 +56,13 @@ function firstGroup(re: RegExp, text: string): string | null {
 export function extractHeuristic(input: CaptureText): ParsedCapture | null {
   const text = normalizeSpace([input.title, input.text].filter(Boolean).join('. '));
   const tokens = amountTokens(text);
-  const main = tokens.find((t) => t.role === 'main');
-  if (!main) return null;
   const guess = detectDirection(text, input.sourceKind);
+  // A fee-only notification ("Biaya administrasi bulanan Rp 12.500") has the fee as its amount.
+  const feeOnly = guess?.channelType === 'fee' && !tokens.some((t) => t.role === 'main');
+  const main = tokens.find((t) => t.role === 'main') ?? (feeOnly ? tokens.find((t) => t.role === 'fee') : undefined);
+  if (!main) return null;
   const balance = tokens.find((t) => t.role === 'balance' && t.index > main.index);
-  const fee = tokens.find((t) => t.role === 'fee');
+  const fee = feeOnly ? undefined : tokens.find((t) => t.role === 'fee');
 
   const accountRaw =
     firstGroup(/\b(?:rek(?:ening)?|no\.?\s*rek|akun|kartu|card|acc(?:ount)?)\.?\s*(?:no\.?|nomor|anda|kamu)?\s*:?\s*([x*•.\d-]{4,24})/i, text) ??
@@ -77,7 +79,7 @@ export function extractHeuristic(input: CaptureText): ParsedCapture | null {
   const timeText = firstGroup(/\b(\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s*(?:WIB|WITA|WIT))?)\b/i, text);
   const occurredAt = dateText || timeText ? normalizeDateTime(dateText, timeText, { receivedAt: input.receivedAt, timeZone: input.timeZone }) : null;
 
-  const single = tokens.filter((t) => t.role === 'main').length === 1;
+  const single = feeOnly || tokens.filter((t) => t.role === 'main').length === 1;
   const confidence: Record<string, number> = {
     amount: single ? 0.7 : 0.5,
     direction: guess ? Math.min(0.7, guess.confidence * 0.75) : 0.3,

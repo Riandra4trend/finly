@@ -159,6 +159,22 @@ describe('own-account transfers', () => {
     expect(await nonFeeCategoryAmount(result.entryId ?? '')).toBe(0);
   });
 
+  it('keeps the named e-wallet when the credit side has no account yet', async () => {
+    const citra = await t.createUser({ displayName: 'Citra' });
+    const bank = await call<AccountView>('POST', '/v1/accounts', { subtype: 'bank', name: 'Mandiri', openingBalanceMinor: rupiah(1_000_000) }, citra, 201);
+    const wallet = await call<AccountView>('POST', '/v1/accounts', { subtype: 'ewallet', name: 'GoPay', openingBalanceMinor: 0 }, citra, 201);
+    const at = new Date(Date.now() - 50 * 60_000);
+    const [debit] = (await call<CaptureBatchResult>('POST', '/v1/captures:batch', { candidates: [capture('bank_topup', at)] }, citra)).results;
+    const [credit] = (await call<CaptureBatchResult>('POST', '/v1/captures:batch', { candidates: [capture('wallet_topup', new Date(at.getTime() + 60_000))] }, citra)).results;
+    const view = await call<CandidateView>('GET', `/v1/capture-candidates/${debit?.candidateId}`, undefined, citra);
+    expect(view.suggestion?.pairCandidateId).toBe(credit?.candidateId);
+    expect(view.transferAccount?.id).toBe(wallet.id);
+    const result = await call<CandidateConfirmResult>('POST', `/v1/capture-candidates/${debit?.candidateId}/confirm`, { accountId: bank.id }, citra);
+    expect(await nonFeeCategoryAmount(result.entryId ?? '')).toBe(0);
+    expect((await call<AccountView>('GET', `/v1/accounts/${wallet.id}`, undefined, citra)).balanceMinor).toBe(rupiah(100_000));
+    expect((await call<CandidateView>('GET', `/v1/capture-candidates/${credit?.candidateId}`, undefined, citra)).status).toBe('confirmed');
+  });
+
   it('reads a lone bank top-up to a named e-wallet as a transfer to that account', async () => {
     const [debit] = await batch(capture('bank_topup', new Date(Date.now() - 3 * 3_600_000)));
     const view = await call<CandidateView>('GET', `/v1/capture-candidates/${debit?.candidateId}`);
