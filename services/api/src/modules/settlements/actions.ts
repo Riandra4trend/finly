@@ -273,7 +273,7 @@ export async function acknowledgePayment(userId: string, obligationId: string, i
     }
     const s = target[0];
     if (!s) throw errors.conflict('nothing_to_acknowledge');
-    const sourceAccountId = await resolveMoneyAccount(tx, userId, input.sourceAccountId, s.method, { create: false });
+    const sourceAccountId = await resolveMoneyAccount(tx, userId, input.sourceAccountId, s.method, { create: true });
     if (!sourceAccountId) throw errors.unprocessable('invalid_account');
     const pending = await entryByKey(tx, userId, `settlement.confirmed:${s.id}:1:${userId}`);
     if (pending && pending.status !== 'void') await reverseEntry(tx, userId, pending.id, { voidReason: 'superseded' });

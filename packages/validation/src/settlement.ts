@@ -306,7 +306,8 @@ export type RejectMarkInput = z.infer<typeof RejectMarkInput>;
 export const DisputeInput = z.object({ itemId: Id.optional(), comment: z.string().trim().min(1).max(500) });
 export type DisputeInput = z.infer<typeof DisputeInput>;
 
-export const AcknowledgePaymentInput = z.object({ sourceAccountId: Id });
+/** Without an account, a "Tunai" cash account is used (created when missing). */
+export const AcknowledgePaymentInput = z.object({ sourceAccountId: Id.optional() });
 export type AcknowledgePaymentInput = z.infer<typeof AcknowledgePaymentInput>;
 
 /** Beranda banner: captured incoming credits that fit an open obligation. */
