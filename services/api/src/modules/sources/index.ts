@@ -6,7 +6,7 @@
 //   POST  /v1/me/raw-data/purge                     "Hapus data mentah": deletes every stored raw text
 import { createHash } from 'node:crypto';
 import { captureChannelStates, captureEvents } from '@finly/db';
-import { DEMO_TEMPLATES, RegistryRelease, type ParserTemplate } from '@finly/parsers';
+import { RegistryRelease } from '@finly/parsers';
 import { CaptureChannel, CaptureChannelStateView, CaptureChannelUpdateInput, CaptureTransparency, ChannelHealthInput, RawPurgeResult } from '@finly/validation';
 import { and, count, eq, gte, isNotNull, max, min, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -15,15 +15,10 @@ import { config } from '../../core/context.ts';
 import { db } from '../../core/db.ts';
 import { defineModule } from '../../core/module.ts';
 import { invalidate } from '../../core/realtime.ts';
-import { CAPTURE_KEYS, demoAllowed, isVerifiedSource, loadSources } from '../captures/lib.ts';
+import { CAPTURE_KEYS, isVerifiedSource, loadSources, registryForParsing } from '../captures/lib.ts';
 
 const ChannelParams = z.object({ channel: CaptureChannel });
 type StateRow = typeof captureChannelStates.$inferSelect;
-
-/** Templates served to phones. Only DEMO templates exist until real formats are verified (GAP-045). */
-function releaseTemplates(): ParserTemplate[] {
-  return demoAllowed() ? [...DEMO_TEMPLATES] : [];
-}
 
 function stateView(channel: CaptureChannel, row: StateRow | undefined, events30d: number): z.infer<typeof CaptureChannelStateView> {
   const h = row?.health as { permissionGranted?: unknown; listenerConnected?: unknown; lowRamDevice?: unknown } | undefined;
@@ -67,17 +62,7 @@ export default defineModule({
   name: 'sources',
   routes(app) {
     app.get('/v1/registry/current', { preHandler: requireAuth, schema: { response: { 200: RegistryRelease } } }, async () => {
-      const sources = [...(await loadSources()).values()].map((s) => ({
-        code: s.code,
-        name: s.name,
-        kind: s.kind,
-        androidPackages: isVerifiedSource(s) ? s.androidPackages : [],
-        emailSenderDomains: isVerifiedSource(s) ? s.emailSenderDomains : [],
-        verified: isVerifiedSource(s),
-        isDemo: s.isDemo,
-        enabled: s.enabled,
-      }));
-      const templates = releaseTemplates();
+      const { sources, templates } = await registryForParsing();
       const version = createHash('sha256').update(JSON.stringify({ sources, templates })).digest('hex').slice(0, 16);
       return { version, generatedAt: new Date().toISOString(), sources, templates };
     });

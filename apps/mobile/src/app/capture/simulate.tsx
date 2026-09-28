@@ -10,10 +10,9 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useCaptureChannels } from '@/features/capture/api';
-import { getCaptureRegistry, prepareCapture, submitCandidates, useCaptureRegistry, type Prepared } from '@/features/capture/pipeline';
+import { getCaptureRegistry, prepareCapture, quickFillCandidate, submitCandidates, useCaptureRegistry, type Prepared } from '@/features/capture/pipeline';
 import { Chip } from '@/features/money/components/Visuals';
 import { formatDateTime } from '@/features/money/format';
-import { newIdempotencyKey } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/money';
 import { useAuthStore } from '@/stores/auth';
@@ -72,21 +71,7 @@ function SimulateScreen() {
       const result = prepared ?? (await parse());
       let candidate: CaptureCandidateInputRaw | null = result.candidate;
       if (!candidate && result.outcome.status === 'unparsed' && quickAmount) {
-        const i = input();
-        candidate = {
-          clientId: newIdempotencyKey(),
-          channel,
-          sourceCode: result.outcome.source?.code ?? sourceCode,
-          sourcePackage: i.packageName,
-          receivedAt: i.receivedAt,
-          direction: quickDirection,
-          amountMinor: quickAmount,
-          currency: 'IDR',
-          confidence: { amount: 1, direction: 1, overall: 1 },
-          parserId: 'quick_fill',
-          parserVersion: '1',
-          rawText: text.slice(0, 4000),
-        };
+        candidate = quickFillCandidate(input(), { amountMinor: quickAmount, direction: quickDirection }, result.outcome.source?.code ?? sourceCode);
       }
       if (!candidate) return;
       const results = await submitCandidates([candidate]);
@@ -99,7 +84,8 @@ function SimulateScreen() {
       // A new capture needs a new client id; parse again before the next send.
       setPrepared(null);
       if (first) {
-        const message = t(`simulate.status.${first.status}`, { reason: first.reason ?? '' });
+        const rejectedText = first.reason ? t(`simulate.dropped.${first.reason}`, { defaultValue: '' }) : '';
+        const message = rejectedText || t(`simulate.status.${first.status}`, { reason: first.reason ?? '' });
         if (first.status === 'rejected') toast.error(message);
         else toast.success(message, { action: { label: t('simulate.openInbox'), onPress: () => router.push('/review') } });
       }

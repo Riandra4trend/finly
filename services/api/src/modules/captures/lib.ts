@@ -2,7 +2,7 @@
 // channel-to-journal-source mapping and the realtime keys of capture screens.
 import { captureSources, ledgerAccounts } from '@finly/db';
 import type { JournalSource } from '@finly/domain';
-import { DEMO_SOURCES } from '@finly/parsers';
+import { DEMO_SOURCES, DEMO_TEMPLATES, type ParserTemplate, type RegistrySource } from '@finly/parsers';
 import type { CaptureChannel } from '@finly/validation';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { config } from '../../core/context.ts';
@@ -59,6 +59,26 @@ export function isVerifiedSource(s: SourceRow): boolean {
 export function sourceName(sources: Map<string, SourceRow>, code: string | null | undefined): string | null {
   if (!code) return null;
   return sources.get(code)?.name ?? code;
+}
+
+/** Templates served to phones and used by server-side parsing. Only DEMO templates exist until real formats are verified (GAP-045). */
+export function releaseTemplates(): ParserTemplate[] {
+  return demoAllowed() ? [...DEMO_TEMPLATES] : [];
+}
+
+/** The registry as the parsers see it: verified identifiers only. */
+export async function registryForParsing(executor: DbOrTx = db): Promise<{ sources: RegistrySource[]; templates: ParserTemplate[] }> {
+  const sources = [...(await loadSources(executor)).values()].map((s) => ({
+    code: s.code,
+    name: s.name,
+    kind: s.kind,
+    androidPackages: isVerifiedSource(s) ? s.androidPackages : [],
+    emailSenderDomains: isVerifiedSource(s) ? s.emailSenderDomains : [],
+    verified: isVerifiedSource(s),
+    isDemo: s.isDemo,
+    enabled: s.enabled,
+  }));
+  return { sources, templates: releaseTemplates() };
 }
 
 /** Idempotent: inserts the DEMO sources (no packages, no email domains). */
