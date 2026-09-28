@@ -1,5 +1,5 @@
 import { useT } from '@finly/i18n/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { formatMoney, parseMoneyInput, toMajorDigits } from '@/lib/money';
@@ -80,11 +80,13 @@ export function AmountInput({
   const { colors, radius, spacing, typography } = useTheme();
   const [raw, setRaw] = useState(() => (value ? toMajorDigits(value, currency) : ''));
 
-  // Follow outside changes (reset, preset amount) without fighting the typist.
-  useEffect(() => {
-    if (parseMoneyInput(raw, currency) !== value) setRaw(value ? toMajorDigits(value, currency) : '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, currency]);
+  // Follow outside changes (reset, preset amount) without fighting the typist:
+  // adjust state during render when the prop changes (React's recommended pattern).
+  const [seen, setSeen] = useState({ value, currency });
+  if (seen.value !== value || seen.currency !== currency) {
+    setSeen({ value, currency });
+    if ((raw ? parseMoneyInput(raw, currency) : null) !== value) setRaw(value ? toMajorDigits(value, currency) : '');
+  }
 
   const update = (next: string) => {
     const trimmed = next.slice(0, MAX_LENGTH);

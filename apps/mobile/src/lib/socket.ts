@@ -7,7 +7,7 @@
 //
 // Room protocol: client emits 'room:join' / 'room:leave' with { room } and an
 // ack callback ({ ok: boolean }). The server authorises every join.
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
 import { API_URL } from '@/config';
@@ -74,11 +74,10 @@ export function useRoom(kind: RoomKind, id: string | null | undefined): void {
 
 /** Subscribes to a server event while mounted. The handler may change between renders. */
 export function useSocketEvent<T = unknown>(event: string, handler: (payload: T) => void): void {
-  const ref = useRef(handler);
-  ref.current = handler;
+  const onEvent = useEffectEvent(handler);
   useEffect(() => {
     const s = getSocket();
-    const listener = (payload: T) => ref.current(payload);
+    const listener = (payload: T) => onEvent(payload);
     s.on(event, listener);
     return () => {
       s.off(event, listener);

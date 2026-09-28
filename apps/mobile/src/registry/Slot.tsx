@@ -2,7 +2,7 @@
 // by an error boundary, so one feature's crash never blanks Beranda or Akun.
 import { Component, Suspense, type ComponentType, type ErrorInfo, type LazyExoticComponent, type ReactNode } from 'react';
 
-import { LoadingState } from '@/ui';
+import { View } from 'react-native';
 
 class Boundary extends Component<{ id: string; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -36,7 +36,7 @@ export function RegistrySlot<P extends object>({
     <>
       {sortByOrder(entries).map(({ id, Component: Entry }) => (
         <Boundary key={id} id={id}>
-          <Suspense fallback={<LoadingState />}>
+          <Suspense fallback={<View style={{ minHeight: 48 }} />}>
             <Entry {...(props ?? ({} as P))} />
           </Suspense>
         </Boundary>

@@ -4,6 +4,7 @@
 // The component is a default export receiving { circleId }. `titleKey` is an
 // i18n key ("namespace:key"). Lower `order` shows first; the first tab opens by default.
 // Suggested bands: 10–19 activity feed, 20–29 bills, 30–39 balances, 40–49 members and settings.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used by the entries streams append
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 export interface CircleTabProps {

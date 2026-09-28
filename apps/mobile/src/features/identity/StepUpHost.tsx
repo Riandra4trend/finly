@@ -1,6 +1,6 @@
 // The PIN prompt behind useStepUp(). Mounted once in the root layout.
 import { useT } from '@finly/i18n/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { auth } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -8,19 +8,12 @@ import { Button, Sheet, Text, TextField } from '@/ui';
 
 import { cancelStepUp, completeStepUp, useStepUpStore } from './useStepUp';
 
-export function StepUpHost() {
+/** Mounted fresh for every prompt, so the PIN and error start empty. */
+function StepUpForm() {
   const { t } = useT('shell');
-  const open = useStepUpStore((s) => s.pending !== null);
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setPin('');
-      setError(null);
-    }
-  }, [open]);
 
   const submit = async (value = pin) => {
     if (!/^\d{6}$/.test(value)) {
@@ -42,7 +35,7 @@ export function StepUpHost() {
 
   return (
     <Sheet
-      visible={open}
+      visible
       onClose={cancelStepUp}
       title={t('stepUp.title')}
       presentation="dialog"
@@ -71,4 +64,9 @@ export function StepUpHost() {
       />
     </Sheet>
   );
+}
+
+export function StepUpHost() {
+  const pending = useStepUpStore((s) => s.pending);
+  return pending ? <StepUpForm /> : null;
 }
