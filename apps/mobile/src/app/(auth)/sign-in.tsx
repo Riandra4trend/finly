@@ -6,12 +6,17 @@ import { View } from 'react-native';
 
 import { normalizeEmail, normalizeIdPhone } from '@/features/auth/destination';
 import { useOtpFlow } from '@/features/auth/session';
-import { auth } from '@/lib/api';
+import { identityApi } from '@/features/identity/api';
+import { SocialSignIn } from '@/features/identity/SocialSignIn';
 import { errorMessage } from '@/lib/errors';
+import { useUiStore } from '@/stores/ui';
 import { Button, Icon, Screen, SegmentedControl, Text, TextField, useTheme } from '@/ui';
 
 export default function SignInScreen() {
   const { t } = useT('auth');
+  const { t: tIdentity } = useT('identity');
+  const locale = useUiStore((s) => s.locale);
+  const setLocale = useUiStore((s) => s.setLocale);
   const { colors, spacing } = useTheme();
   const flow = useOtpFlow();
   const [channel, setChannel] = useState<OtpChannel>(flow.channel);
@@ -28,11 +33,11 @@ export default function SignInScreen() {
     setBusy(true);
     setError(null);
     try {
-      const challenge = await auth.requestOtp({ channel, destination });
+      const challenge = await identityApi.requestOtp({ channel, destination });
       flow.start(channel, destination, challenge);
       router.push('/verify');
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e, tIdentity));
     } finally {
       setBusy(false);
     }
@@ -45,7 +50,19 @@ export default function SignInScreen() {
         <Button label={t('signIn.sendCode')} onPress={() => void submit()} loading={busy} fullWidth testID="sign-in-submit" />
       }
     >
-      <View style={{ gap: spacing.xl, paddingTop: spacing.xxl }}>
+      <View style={{ gap: spacing.xl, paddingTop: spacing.lg }}>
+        {/* F9 step 1: language first, then sign-in. */}
+        <View style={{ alignSelf: 'flex-end', minWidth: 200 }}>
+          <SegmentedControl<'id' | 'en'>
+            accessibilityLabel={tIdentity('signIn.language')}
+            value={locale}
+            onChange={setLocale}
+            options={[
+              { value: 'id', label: 'Indonesia', testID: 'sign-in-lang-id' },
+              { value: 'en', label: 'English', testID: 'sign-in-lang-en' },
+            ]}
+          />
+        </View>
         <View style={{ gap: spacing.sm }}>
           <View
             style={{
@@ -115,6 +132,7 @@ export default function SignInScreen() {
         <Text variant="small" color="textSubtle">
           {t('signIn.terms')}
         </Text>
+        <SocialSignIn />
       </View>
     </Screen>
   );

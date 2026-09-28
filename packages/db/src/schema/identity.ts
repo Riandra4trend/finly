@@ -65,6 +65,10 @@ export const devices = pgTable(
     lastSeenAt: ts('last_seen_at'),
     createdAt: createdAt(),
     revokedAt: ts('revoked_at'),
+    /** Set for a user's first device, or when another signed-in device approved it with step-up (F9). */
+    approvedAt: ts('approved_at'),
+    /** SHA-256 of the device-bound secret that biometrics release on this device (step-up with biometrics). */
+    biometricKeyHash: text('biometric_key_hash'),
   },
   (t) => [uniqueIndex('devices_user_installation_key').on(t.userId, t.installationId)],
 );
@@ -106,8 +110,16 @@ export const otpChallenges = pgTable(
     ip: text('ip'),
     installationId: text('installation_id'),
     createdAt: createdAt(),
+    /** 'sign_in' (default) or 'contact_change' (verifying a new phone or email for userId). */
+    purpose: text('purpose').$type<'sign_in' | 'contact_change'>().notNull().default('sign_in'),
+    /** The signed-in user who asked for a contact-change code. */
+    userId: uuid('user_id'),
   },
-  (t) => [index('otp_destination_idx').on(t.destination, t.createdAt), index('otp_ip_idx').on(t.ip, t.createdAt)],
+  (t) => [
+    index('otp_destination_idx').on(t.destination, t.createdAt),
+    index('otp_ip_idx').on(t.ip, t.createdAt),
+    index('otp_installation_idx').on(t.installationId, t.createdAt),
+  ],
 );
 
 export const pinCredentials = pgTable('pin_credentials', {
@@ -179,4 +191,41 @@ export const userSettings = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
+/** Linked sign-in identities besides phone and email: Sign in with Google or Apple (F9). */
+export const userIdentities = pgTable(
+  'user_identities',
+  {
+    id: pk(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    provider: text('provider').$type<'google' | 'apple'>().notNull(),
+    /** The provider's stable subject ("sub" claim). */
+    subject: text('subject').notNull(),
+    /** Email from the identity token (may be an Apple private relay address). */
+    email: text('email'),
+    isPrivateRelay: boolean('is_private_relay').notNull().default(false),
+    createdAt: createdAt(),
+    lastUsedAt: ts('last_used_at'),
+  },
+  (t) => [uniqueIndex('user_identities_provider_subject_key').on(t.provider, t.subject), index('user_identities_user_idx').on(t.userId)],
+);
+
+/** Security audit trail (F9): ids and event types only, never PINs, codes, contact values or amounts. */
+export const securityEvents = pgTable(
+  'security_events',
+  {
+    id: pk(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** For example "pin.set", "pin.too_many_failures", "device.new", "device.revoked", "contact.changed". */
+    type: text('type').notNull(),
+    deviceId: uuid('device_id'),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index('security_events_user_idx').on(t.userId, t.createdAt)],
 );

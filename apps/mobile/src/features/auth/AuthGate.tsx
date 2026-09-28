@@ -18,6 +18,13 @@ export const PUBLIC_SEGMENTS: readonly string[] = ['i', 'g'];
 
 const AUTH_GROUP = '(auth)';
 
+/**
+ * Screens the first-run flow links to before it is finished (capture setup,
+ * contact discovery, friends, first circle, accounts); their back button
+ * returns to /onboarding, which resumes from the server-side state (F9).
+ */
+export const ONBOARDING_DETOURS: readonly string[] = ['capture', 'friends', 'circles', 'accounts'];
+
 function currentHref(pathname: string, params: Record<string, string | string[] | undefined>): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.pathname + window.location.search;
   const query = new URLSearchParams();
@@ -46,14 +53,15 @@ export function useAuthGate(): void {
 
     if (status === 'signedOut') {
       if (!inAuth && !isPublic) {
-        if (pathname !== '/' && pathname !== '/beranda') flow.setReturnTo(currentHref(pathname, params));
+        // The lock and onboarding screens are states, not destinations worth restoring.
+        if (pathname !== '/' && pathname !== '/beranda' && first !== 'lock' && first !== 'onboarding') flow.setReturnTo(currentHref(pathname, params));
         router.replace('/sign-in');
       }
       return;
     }
     if (isPublic) return;
     if (!onboarded) {
-      if (first !== 'onboarding') router.replace('/onboarding');
+      if (first !== 'onboarding' && !ONBOARDING_DETOURS.includes(first)) router.replace('/onboarding');
       return;
     }
     if (locked) {

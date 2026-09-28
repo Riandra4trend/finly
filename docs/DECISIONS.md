@@ -1233,3 +1233,17 @@ The API outline marks every guarded operation `reauth`. `pnpm --filter @finly/ap
 **Alternatives considered.** Diff-only adjustment entries for every edit (cannot move a transaction between months); editing entries in place (breaks the ledger invariants).
 
 **Sources.** None external.
+
+## ADR-073: MVP identity: server-side PIN lockout, device-bound biometric step-up, resumable onboarding
+
+**Status:** Accepted for the MVP build. **Date:** 2026-09-29. (Number may be renumbered if another stream merges an ADR-073 first.)
+
+**Context.** F9 needs an app lock with a PIN and biometrics, lockout after wrong PINs, re-authentication enforced by the API for sensitive actions, device management, a 24-hour lock after a contact change and a resumable first-run flow. The MVP has no hardware-attested keys and runs on web too.
+
+**Decision.** The PIN is verified only by the server (scrypt): wrong PINs 1-4 count, the 5th to 9th lock it for 30 s, 1 min, 5 min, 15 min and 1 h, and the 10th revokes every session (`401 full_sign_in_required`); unlock and step-up share the counter. Biometric step-up uses a 256-bit secret issued per device after a PIN step-up, stored hashed on the device row and in the device's secure storage, released only after a strong-biometric prompt; changing the PIN or ten wrong PINs revoke it. The app lock itself unlocks locally with biometrics. Setting the PIN returns a step-up token (it proves the PIN). A PIN can be reset without the old one only within 10 minutes of a full OTP sign-in. The first device is approved automatically; other new devices raise an in-app alert and can be approved (step-up) or signed out from an approved device. Onboarding state lives on the server with server-checked prerequisites (18+ confirmation, profile, PIN). OTP rules moved into `core/otp.ts` with a per-installation limit and a purpose column.
+
+**Consequences.** Offline unlock is not possible (the PIN needs the API). A stolen unlocked device with biometrics enrolled can step up only with the owner's biometrics. Production should move the biometric secret to a hardware-backed key pair (Keystore/Secure Enclave signatures) and add Play Integrity/App Attest.
+
+**Alternatives considered.** Local PIN hash on the device (weak against offline guessing, no server-side lockout); biometric step-up by trusting the client (no API enforcement).
+
+**Sources.** None external.
