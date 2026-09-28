@@ -4,7 +4,7 @@ import { useT } from '@finly/i18n/react';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Avatar, Badge, Icon, Text, toast, useTheme, type BadgeTone } from '@/ui';
@@ -140,6 +140,40 @@ export function ChoiceChips<T extends string | number>({
         );
       })}
     </View>
+  );
+}
+
+/** Horizontally scrolling pill tabs (the circle home can have five or more tabs). */
+export function ScrollTabs({ options, value, onChange }: { options: readonly { value: string; label: string; testID?: string }[]; value: string; onChange: (value: string) => void }) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xxs }}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(o.value)}
+            testID={o.testID}
+            style={[
+              styles.chip,
+              {
+                borderRadius: radius.pill,
+                paddingHorizontal: spacing.lg,
+                borderColor: selected ? colors.primary : colors.border,
+                backgroundColor: selected ? colors.primary : colors.surface,
+              },
+            ]}
+          >
+            <Text variant="label" weight="600" style={{ color: selected ? colors.onPrimary : colors.text }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 

@@ -6,11 +6,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { isApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { invalidateSocial, socialApi, socialKeys, useFriendRequests } from '@/features/social/api';
 import { handle, RelationshipBadge, UserAvatar } from '@/features/social/components';
 import { ReportSheet } from '@/features/social/ReportSheet';
-import { Button, Card, confirm, QueryState, Screen, Text, toast, useTheme } from '@/ui';
+import { Button, Card, confirm, EmptyState, QueryState, Screen, Text, toast, useTheme } from '@/ui';
 
 export default function ProfileScreen() {
   const { t } = useT('social');
@@ -37,6 +38,13 @@ export default function ProfileScreen() {
     }
   };
 
+  if (isApiError(user.error) && user.error.status === 404) {
+    return (
+      <Screen title={t('profile.title')} back="/friends" testID="friend-profile-screen">
+        <EmptyState icon="person-outline" title={errorMessage(user.error, t)} testID="friend-profile-not-found" />
+      </Screen>
+    );
+  }
   return (
     <Screen title={t('profile.title')} back="/friends" testID="friend-profile-screen">
       <QueryState query={user}>
