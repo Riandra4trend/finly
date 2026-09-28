@@ -38,3 +38,7 @@
 ## Open questions
 
 - See `docs/OPEN_QUESTIONS.md`: 69 questions need an answer (53 product, 12 legal, 4 partnership); 3 engineering gaps are already applied as ADRs. GAP-001 (the complete source specification) comes first.
+
+## Task log
+
+- 2026-09-28 T-P0-001 done: root workspace (`package.json`, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`, `turbo.json`, `.gitignore`, `pnpm-lock.yaml`) on pnpm 12.5.1, turbo 2.11.4 and Node 24.21.0 in `.nvmrc`, with `pnpm verify`, `pnpm verify:affected` and `pnpm dev`; ADR-068 and ADR-069 record the task file names and why pnpm 12.6.0, turbo 2.11.5 and a `^24.21.0` runtime check could not be used on this machine (Smart App Control, `minimumReleaseAge`, Node 24.19.0). Verified: `pnpm install --frozen-lockfile`, `pnpm verify`, `pnpm verify:affected` and `pnpm dev` pass on the empty workspace; in a scratch copy with two probe packages, `verify` ran 8 tasks, `verify:affected` selected a changed package and its dependent, and `dev` ran both `dev` scripts; a frozen install on a portable Node 20.20.2 fails with `ERR_PNPM_BAD_RUNTIME_VERSION`, and on Node 24.21.0 it passes; `turbo@2.11.5` is refused by `minimumReleaseAge`. Machine setup: `corepack enable pnpm --install-directory "$APPDATA/npm"` (user scope; the directory was created). Deferred: CI runs on Node 24.21.0 (T-P0-006).

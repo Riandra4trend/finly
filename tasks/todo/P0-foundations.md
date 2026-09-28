@@ -39,7 +39,7 @@ A runnable, always-green empty product with the money, split and ledger foundati
 - **Slice:** S-P0-01
 - **Refs:** §0.2, §0.6, §0.9, §4 Monorepo; ADR-001, ADR-002, ADR-003; M-080; facts S4-01, S4-02, S4-03
 - **Depends on:** none
-- **Status:** todo
+- **Status:** done
 - **Goal:** Create the workspace root with pinned Node, pnpm and turbo, so every later task installs and runs the same way.
 - **Acceptance criteria:**
   - Root `package.json` pins pnpm 12.x through `packageManager` and `devEngines`, and Node 24.21.0 through `engines` and `.nvmrc`; an install on Node 20 is refused (fact S4-01).

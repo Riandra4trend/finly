@@ -2,7 +2,7 @@
 
 Status: Draft for approval (2026-09-28)
 
-**Scope.** This is the §0.1 `tasks/todo.md`: the index and status board for all 611 tasks in `tasks/todo/`, phases P0 to P8 of [tasks/plan.md](plan.md). It covers what the plan covers: §0 to §6 and F1 to F14 in full, F15 up to where the spec text stops, and F16 to F21 only to the depth of their §2 scope lines and cross-references. Work that needs a missing section (§7, §8.1, §8.3, §8.4, §11, §12, §17, the rest of F15, the detail of F16 to F21) is listed as blocked with its GAP id; see [docs/OPEN_QUESTIONS.md](../docs/OPEN_QUESTIONS.md). Today: 521 tasks are todo and 90 are blocked. No task starts until the product owner approves the plan (§0.1).
+**Scope.** This is the §0.1 `tasks/todo.md`: the index and status board for all 611 tasks in `tasks/todo/`, phases P0 to P8 of [tasks/plan.md](plan.md). It covers what the plan covers: §0 to §6 and F1 to F14 in full, F15 up to where the spec text stops, and F16 to F21 only to the depth of their §2 scope lines and cross-references. Work that needs a missing section (§7, §8.1, §8.3, §8.4, §11, §12, §17, the rest of F15, the detail of F16 to F21) is listed as blocked with its GAP id; see [docs/OPEN_QUESTIONS.md](../docs/OPEN_QUESTIONS.md). Today: 1 task is done, 520 are todo and 90 are blocked. No task starts until the product owner approves the plan (§0.1).
 
 ## How to use this board
 
@@ -15,7 +15,7 @@ Status: Draft for approval (2026-09-28)
 
 | Phase | Name | Tasks | Todo | Blocked | First task | File |
 |---|---|---|---|---|---|---|
-| P0 | Foundations and spikes | 80 | 78 | 2 | T-P0-001 | [P0-foundations.md](todo/P0-foundations.md) |
+| P0 | Foundations and spikes | 80 | 77 | 2 | T-P0-001 | [P0-foundations.md](todo/P0-foundations.md) |
 | P1 | Identity, security and the personal ledger | 88 | 83 | 5 | T-P1-001 | [P1-identity-ledger.md](todo/P1-identity-ledger.md) |
 | P2 | Android notification capture | 80 | 72 | 8 | T-P2-001 | [P2-android-capture.md](todo/P2-android-capture.md) |
 | P3 | Email, iOS and import capture | 48 | 44 | 4 | T-P3-001 | [P3-email-ios-import.md](todo/P3-email-ios-import.md) |
@@ -27,11 +27,11 @@ Status: Draft for approval (2026-09-28)
 
 ## P0 Foundations and spikes
 
-Tasks: 80 (78 todo, 2 blocked). File: [tasks/todo/P0-foundations.md](todo/P0-foundations.md).
+Tasks: 80 (1 done, 77 todo, 2 blocked). File: [tasks/todo/P0-foundations.md](todo/P0-foundations.md).
 
 | Id | Title | Size | Depends on | Status |
 |---|---|---|---|---|
-| [T-P0-001](todo/P0-foundations.md#t-p0-001--root-workspace-and-pinned-toolchain-s) | Root workspace and pinned toolchain | S | none | todo |
+| [T-P0-001](todo/P0-foundations.md#t-p0-001--root-workspace-and-pinned-toolchain-s) | Root workspace and pinned toolchain | S | none | done |
 | [T-P0-002](todo/P0-foundations.md#t-p0-002--strict-tsconfig-presets-two-typescript-compilers-and-vitest-s) | Strict tsconfig presets, two TypeScript compilers and vitest | S | T-P0-001 | todo |
 | [T-P0-003](todo/P0-foundations.md#t-p0-003--shared-and-server-package-skeletons-s) | Shared and server package skeletons | S | T-P0-002 | todo |
 | [T-P0-004](todo/P0-foundations.md#t-p0-004--eslint-config-with-boundary-rules-and-security-bans-m) | ESLint config with boundary rules and security bans | M | T-P0-003 | todo |

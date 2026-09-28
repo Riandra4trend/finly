@@ -11,8 +11,8 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 | ADR | Title | Status |
 |---|---|---|
 | ADR-001 | One agent rules file: AGENTS.md | Accepted |
-| ADR-002 | Per-phase task files with tasks/todo.md as the index | Accepted |
-| ADR-003 | Toolchain pins and dependency policy | Accepted |
+| ADR-002 | Per-phase task files with tasks/todo.md as the index | Accepted; amended by ADR-068 |
+| ADR-003 | Toolchain pins and dependency policy | Accepted; amended by ADR-069 |
 | ADR-004 | Module boundaries and added workspace packages | Accepted |
 | ADR-005 | Identifier scheme: UUIDv7, separate opaque tokens | Accepted |
 | ADR-006 | Money library and allocation method | Accepted |
@@ -77,6 +77,8 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 | ADR-065 | Two-person rule for parser templates, registry releases and template flags | Accepted |
 | ADR-066 | Transport security without certificate pinning in v1 | Accepted |
 | ADR-067 | Security tooling chosen in P0 | Accepted |
+| ADR-068 | Task file names | Accepted |
+| ADR-069 | Workspace toolchain as installed | Accepted |
 
 ## Where the spec conflicts in VERIFIED_FACTS.md are resolved
 
@@ -120,11 +122,11 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 
 ## ADR-002: Per-phase task files with tasks/todo.md as the index
 
-**Status:** Accepted. **Date:** 2026-09-28.
+**Status:** Accepted; amended by ADR-068. **Date:** 2026-09-28.
 
 **Context.** §0.1 requires `tasks/plan.md` and `tasks/todo.md` with vertical slices, S/M tasks, acceptance criteria, verification commands, dependencies and checkpoints. §0.2 asks each task to load only what it needs; §0.3 asks for work a fresh session can resume.
 
-**Decision.** `tasks/plan.md` holds phases P0–P8, slices (S-Pn-NN) and checkpoints. `tasks/todo.md` is a short index: phase, status, link, next task. Tasks live in `tasks/todo/P0.md` to `tasks/todo/P8.md` with ids T-Pn-NNN, size S or M, acceptance criteria, verification commands, dependencies and "Blocked by GAP-NNN" where the spec text is missing.
+**Decision.** `tasks/plan.md` holds phases P0–P8, slices (S-Pn-NN) and checkpoints. `tasks/todo.md` is a short index: phase, status, link, next task. Tasks live in `tasks/todo/P0.md` to `tasks/todo/P8.md` (amended by ADR-068: the files are named `tasks/todo/Pn-<name>.md`) with ids T-Pn-NNN, size S or M, acceptance criteria, verification commands, dependencies and "Blocked by GAP-NNN" where the spec text is missing.
 
 **Consequences.** A session loads the index and one phase file. `tasks/todo.md` stays the entry point §0.1 names; `docs/PROGRESS.md` records what was verified and how.
 
@@ -134,14 +136,14 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 
 ## ADR-003: Toolchain pins and dependency policy
 
-**Status:** Accepted. **Date:** 2026-09-28.
+**Status:** Accepted; amended by ADR-069. **Date:** 2026-09-28.
 
 **Context.** §0.9 asks for the latest stable versions, pinned; §0.7 asks that every new dependency be justified (licence, size, maintenance); §4 names pnpm workspaces, Turborepo and strict TypeScript. The verified versions carry traps: TypeScript 7 has no programmatic API (fact S4-04), several tools still need TypeScript 6, and the Nest 12 CLI needs Node 24.15+ on the 24 line (fact S4-10).
 
 **Decision.**
-- Node 24 LTS (24.21.0) now, Node 26 after it becomes LTS on 2026-10-28; Node 20 is not allowed (fact S4-01). CI and dev images meet the Nest 12 CLI floor.
-- pnpm 12.x pinned through `packageManager`/`devEngines`, workspace settings in `pnpm-workspace.yaml`, `minimumReleaseAge` kept and an `allowBuilds` allowlist (fact S4-02).
-- turbo 2.11.x without config deprecated in 2.9 (fact S4-03).
+- Node 24 LTS (24.21.0) now, Node 26 after it becomes LTS on 2026-10-28; Node 20 is not allowed (fact S4-01). CI and dev images meet the Nest 12 CLI floor. (Amended by ADR-069: pnpm enforces `^24.15.0` through `devEngines.runtime`; 24.21.0 is pinned in `.nvmrc` and declared in `engines`.)
+- pnpm 12.x pinned through `packageManager`/`devEngines`, workspace settings in `pnpm-workspace.yaml`, `minimumReleaseAge` kept and an `allowBuilds` allowlist (fact S4-02). (Amended by ADR-069: pnpm 12.5.1.)
+- turbo 2.11.x without config deprecated in 2.9 (fact S4-03). (Amended by ADR-069: turbo 2.11.4.)
 - `typescript` 6.0.x is the resolvable package (Nest build and the swagger plugin, typescript-eslint 8.70.1, openapi-typescript). TypeScript 7.0.2 runs under an npm alias for fast `noEmit` checks only. tsconfig has no `baseUrl` and no node10 resolution (fact S4-04).
 - ESM for all packages and services. A P0 spike confirms Nest 12 and the swagger plugin under ESM; if that fails, `services/api` builds as CJS and consumes ESM packages through `require(esm)` (fact S4-10).
 - Python 3.14 for `services/ml`; 3.13 only if needed wheels are missing (fact S4-20).
@@ -1145,3 +1147,36 @@ The API outline marks every guarded operation `reauth`. `pnpm --filter @finly/ap
 **Alternatives considered.** Naming tools now (no verified facts to cite); deferring security tooling to P8 (findings arrive too late to fix cheaply).
 
 **Sources.** None external; every tool is unverified (§0.7, §0.9; THREAT_MODEL 8.4, 8.5, 9.3, 9.5).
+
+## ADR-068: Task file names
+
+**Status:** Accepted. **Date:** 2026-09-28.
+
+**Context.** ADR-002 names the phase task files `tasks/todo/P0.md` to `tasks/todo/P8.md`. The planning run named them `tasks/todo/Pn-<name>.md`, and `tasks/plan.md` (deviation 1) and every link in `tasks/todo.md` use those names.
+
+**Decision.** Phase task files are `tasks/todo/Pn-<name>.md`, from `P0-foundations.md` to `P8-launch-hardening.md`, as listed in `tasks/plan.md` section 1. The rest of ADR-002 stands.
+
+**Consequences.** A file name says what its phase covers, and existing links stay valid.
+
+**Alternatives considered.** Renaming the files to `Pn.md` (breaks every existing link for no gain).
+
+**Sources.** None external (§0.1; `tasks/plan.md` deviation 1).
+
+## ADR-069: Workspace toolchain as installed
+
+**Status:** Accepted. **Date:** 2026-09-28.
+
+**Context.** T-P0-001 installed the workspace on the development machine (Windows 11, Node 24.19.0) and found three things ADR-003 did not foresee. (1) Windows Smart App Control blocks the unsigned pnpm 12.6.0 native binary ("An Application Control policy has blocked this file"), while 12.5.1, 12.4.2, 12.3.4 and 12.0.0 run. (2) turbo 2.11.5 was published at 2026-09-28T00:45Z, inside the one-day `minimumReleaseAge`, so pnpm refuses it. (3) pnpm 12.5.1 does not enforce the root `engines.node` range: an install with `"node": "<20"` succeeded. The 12.6.0 changelog lists the fix ("now enforces the root project's `engines.node` range when `engineStrict` is enabled", pnpm issue 3016). pnpm 12.5.1 does enforce `devEngines.runtime` with `onFail: "error"`. The machine's Node cannot be upgraded without a system-wide install.
+
+**Decision.**
+- pnpm 12.5.1, pinned in `packageManager` (with its sha512) and `devEngines.packageManager` (`onFail: "error"`). Move to a newer 12.x once its binary runs on the Windows development machines and it has passed `minimumReleaseAge`.
+- turbo 2.11.4. `turbo.json` defines `build`, `typecheck`, `lint`, `test` and `test:scrub` (each after `^build`) and a persistent, uncached `dev`, with no option deprecated in 2.9. Root scripts: `verify`, `verify:affected` (turbo `--affected`, base `main`) and `dev`.
+- Node: `.nvmrc` pins 24.21.0 for CI, images and version managers, and `engines.node` declares `^24.21.0`. The enforced check is `devEngines.runtime` `^24.15.0` with `onFail: "error"`: pnpm refuses to install or run scripts on Node 20, 22 or 26, or on Node 24 below the Nest 12 CLI floor (fact S4-10). Raise it to `^24.21.0` once every development machine runs 24.21.0 or later. `onFail: "download"` is not used: a local download override writes the runtime into `pnpm-lock.yaml`, and a frozen install on a matching system Node then fails.
+- `pnpm-workspace.yaml` sets `minimumReleaseAge: 1440` explicitly (which makes it strict), `allowBuilds: {}` with `strictDepBuilds: true`, and `blockExoticSubdeps: true`. `.npmrc` holds only the registry.
+- turbo needs `pnpm` on `PATH`; with corepack, run `corepack enable pnpm` (user scope).
+
+**Consequences.** The development machine runs Node 24.19.0 while CI runs 24.21.0, a patch-level difference. pnpm 12.5.1 can fail `pnpm install --frozen-lockfile` with `ERR_PNPM_PACKAGE_MANAGER_NO_IMPORTER` when a workspace package added later declares no dependencies at all, and neither `--lockfile-only` nor `--force` repairs it. A package with at least one dependency or devDependency installs normally. Recheck this on the next pnpm upgrade.
+
+**Alternatives considered.** pnpm 12.6.0 (blocked on the development machine); pnpm 11.27.1 (JavaScript, runs, but ADR-003 pins 12.x); `devEngines.runtime` `^24.21.0` (refuses the development machine); `onFail: "download"` (keeps Node exact but does not refuse Node 20, and the lockfile differs when only some machines download).
+
+**Sources.** Facts S4-01, S4-02, S4-03, S4-10. <https://registry.npmjs.org/pnpm> (12.5.1 published 2026-09-18, 12.6.0 on 2026-09-22), <https://registry.npmjs.org/turbo> (2.11.4 published 2026-09-24, 2.11.5 on 2026-09-28), <https://raw.githubusercontent.com/pnpm/pnpm.io/main/docs/package_json.md> (`devEngines.runtime`), <https://raw.githubusercontent.com/pnpm/pnpm.io/main/docs/settings/dependency-resolution.md> (`minimumReleaseAge`), <https://raw.githubusercontent.com/pnpm/pnpm.io/main/docs/settings/build.md> (`allowBuilds`, `strictDepBuilds`), the pnpm 12.6.0 `CHANGELOG.md` shipped in the `pnpm` package.

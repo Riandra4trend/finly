@@ -23,7 +23,7 @@ Status: Draft for approval (2026-09-28)
 
 Pins are from VERIFIED_FACTS "Recommended version pins" (2026-09-28) and ADR-003. "Pin at build time" means no verified version exists: choose it in the named task, justify it in the dependency register and record an ADR.
 
-- **Workspace:** Node 24.21.0 LTS (Node 26 after it becomes LTS on 2026-10-28; Node 20 refused); pnpm 12.x via `packageManager`/`devEngines` with `minimumReleaseAge` and `allowBuilds`; turbo 2.11.x; `typescript` 6.0.x (authoritative) plus TypeScript 7.0.2 under an alias for `--noEmit` checks only; typescript-eslint 8.70.1; vitest 5.0.2; ESM everywhere (CJS fallback for `services/api` only if the P0 spike fails). Property-test library: pin at build time (T-P0-008).
+- **Workspace:** Node 24.21.0 LTS (Node 26 after it becomes LTS on 2026-10-28; Node 20 refused); pnpm 12.5.1 via `packageManager`/`devEngines` with `minimumReleaseAge` and `allowBuilds`; turbo 2.11.4 (ADR-069); `typescript` 6.0.x (authoritative) plus TypeScript 7.0.2 under an alias for `--noEmit` checks only; typescript-eslint 8.70.1; vitest 5.0.2; ESM everywhere (CJS fallback for `services/api` only if the P0 spike fails). Property-test library: pin at build time (T-P0-008).
 - **Mobile:** expo ~57.0.25 (at least 57.0.23); react-native 0.86.3; react 19.2.3; Hermes V1, no JSC fallback; expo-router 57.0.23 (`@react-navigation/*` imports banned); expo-sqlite 57.0.3 with SQLCipher; expo-secure-store 57.0.4; expo-local-authentication 57.0.3; expo-notifications 57.0.21 (send through FCM/APNs directly); @bacons/apple-targets 5.0.0; @tanstack/react-query ^5.104; zustand ^5.0.15; eas-cli 24.8.0; Android min/compile/target SDK 24/36/36; iOS 16.4. expo-app-intents: do not pin yet.
 - **Web and admin:** next 16.3.6 (16.3.7 when released); react 19.3.0; tailwindcss 4.x; radix-ui 1.6.7 through shadcn CLI 4.21.0 (`-b radix`); serwist 9.5.12; next-intl/use-intl 4.14.7.
 - **API, worker, email:** @nestjs/core and @nestjs/platform-fastify 12.1.1 (fastify 5.12.5); @nestjs/swagger 12.0.2 with `setOpenAPIVersion('3.1.0')`; zod 4.6.5; zod-openapi 6.0.2; openapi-typescript 7.13.0 and openapi-fetch 0.17.0 (orval 8.38.0 fallback); bullmq 6.x with @nestjs/bullmq 12.0.0; socket.io 4.8.x with @socket.io/redis-streams-adapter 0.3.1; dinero.js 2.0.2 (`dinero.js/bigint`); drizzle-orm >=0.45.3 and drizzle-kit 0.31.x; mailauth 7.1.0 (exact); postal-mime 4.0.0.
@@ -32,16 +32,23 @@ Pins are from VERIFIED_FACTS "Recommended version pins" (2026-09-28) and ADR-003
 - **ML:** Python 3.14 (3.13 only if wheels are missing), uv, fastapi 0.141.x, pydantic 2.13.x. Models and hosting: unverified (GAP-004).
 - **Pin at build time (ADR-067 and P0 spikes):** SCA, secret scanner, fuzzing, Terraform scanner, DAST, log redactor, local S3-compatible store, SQL migration mechanism.
 
-## Commands (planned)
+## Commands
 
-None of these exist yet. P0 creates them; each task that adds one replaces its line here with the real form (ADR-001).
+Run from the repository root. pnpm refuses Node outside `^24.15.0` (ADR-069); CI uses `.nvmrc` (24.21.0). turbo needs `pnpm` on `PATH`: with corepack, run `corepack enable pnpm` once.
 
 ```text
-pnpm install --frozen-lockfile
-pnpm verify                      typecheck, lint, test, build (the always-green gate, §0.6)
-pnpm verify:affected             same, changed packages and dependents
+pnpm install --frozen-lockfile   install exactly what pnpm-lock.yaml records
+pnpm verify                      typecheck, lint, test, build in every package (the always-green gate, §0.6)
+pnpm verify:affected             same, for packages changed against main and their dependents
+pnpm dev                         every package's dev script
+```
+
+## Commands (planned)
+
+These do not exist yet. Each task that adds one moves its line to Commands in its real form (ADR-001).
+
+```text
 pnpm stack:up | pnpm stack:down  local PostgreSQL, Valkey, Unleash, S3-compatible store, mail drop
-pnpm dev                         api, worker, inbound-email, ml mock, web, admin
 pnpm --filter @finly/mobile start           development build, not Expo Go
 pnpm --filter @finly/db db:generate | db:migrate | db:seed | db:check | db:reset
 pnpm --filter @finly/db test:rls | test:invariants
