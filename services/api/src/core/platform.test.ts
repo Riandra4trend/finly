@@ -8,6 +8,7 @@ import { createTestApp, type TestApp, type TestUser } from '../test/helpers.ts';
 import { activity } from './activity.ts';
 import { issueStepUpToken, requireStepUp } from './auth.ts';
 import { decryptAccountNumber, encryptAccountNumber } from './crypto.ts';
+import { db } from './db.ts';
 import { notify } from './notify.ts';
 
 let t: TestApp;
@@ -62,6 +63,23 @@ describe('guards and errors', () => {
     const unauth = await t.app.inject({ method: 'GET', url: '/v1/me' });
     expect(unauth.statusCode).toBe(401);
     expect(unauth.headers['content-type']).toContain('application/problem+json');
+  });
+
+  it('turns a PGlite transaction deadlock into a clear error', async () => {
+    await expect(
+      db.transaction(async () => {
+        await db.select().from(circles).limit(1);
+      }),
+    ).rejects.toThrow(/inside db.transaction/);
+    await expect(
+      db.transaction(async (tx) => {
+        await notify([andi.id], { type: 'test.tx', title: 'x', body: 'y' });
+        return tx;
+      }),
+    ).rejects.toThrow(/inside db.transaction/);
+    await db.transaction(async (tx) => {
+      await notify([andi.id], { type: 'test.tx', title: 'x', body: 'y' }, { tx });
+    });
   });
 
   it('encrypts account numbers bound to the payment method id', () => {

@@ -144,7 +144,7 @@ After every bootstrap `packages/db/src/sql.ts` (re)installs the ledger triggers:
 
 ### 6.3 PGlite rules
 
-- PGlite is one connection. **Inside `db.transaction(async (tx) => …)` use only `tx`** and pass it to core services (`postEntry(tx, …)`, `notify(ids, p, { tx })`, `activity(id, a, { tx })`). A query on `db` inside the callback waits for the transaction and deadlocks.
+- PGlite is one connection. **Inside `db.transaction(async (tx) => …)` use only `tx`** and pass it to core services (`postEntry(tx, …)`, `notify(ids, p, { tx })`, `activity(id, a, { tx })`, `inTx(tx, …)`). Touching `db` inside the callback would wait for the transaction forever; `core/db.ts` throws "db.… was used inside db.transaction()" instead. Do not start fire-and-forget work inside a transaction that later uses `db`.
 - Never keep a transaction open across slow work (OCR, file I/O, network): it blocks every other request.
 - Access the database with `import { db, inTx } from '../../core/db.ts'` (a live proxy; safe to import at module load).
 - `bigint` money columns use `mode: 'number'`; timestamps are `Date` objects in rows.
