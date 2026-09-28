@@ -5,7 +5,7 @@
 //   useRoom('bill', billId);
 //   useSocketEvent('bill.updated', (e) => queryClient.invalidateQueries(...));
 //
-// Room protocol: client emits 'room:join' / 'room:leave' with { room } and an
+// Room protocol (services/api/src/core/realtime.ts): emit 'subscribe' / 'unsubscribe' with { room } and an
 // ack callback ({ ok: boolean }). The server authorises every join.
 import { useEffect, useEffectEvent } from 'react';
 import { io, type Socket } from 'socket.io-client';
@@ -27,7 +27,7 @@ export function getSocket(): Socket {
     });
     // Rejoin rooms after a reconnect; the server forgets them.
     socket.on('connect', () => {
-      for (const room of joinedRooms.keys()) socket?.emit('room:join', { room });
+      for (const room of joinedRooms.keys()) socket?.emit('subscribe', { room });
     });
     // An expired access token: refresh once, then reconnect with the new one.
     socket.on('connect_error', (error) => {
@@ -61,12 +61,12 @@ export function useRoom(kind: RoomKind, id: string | null | undefined): void {
     const s = getSocket();
     const count = joinedRooms.get(room) ?? 0;
     joinedRooms.set(room, count + 1);
-    if (count === 0 && s.connected) s.emit('room:join', { room });
+    if (count === 0 && s.connected) s.emit('subscribe', { room });
     return () => {
       const left = (joinedRooms.get(room) ?? 1) - 1;
       if (left <= 0) {
         joinedRooms.delete(room);
-        if (s.connected) s.emit('room:leave', { room });
+        if (s.connected) s.emit('unsubscribe', { room });
       } else joinedRooms.set(room, left);
     };
   }, [kind, id, signedIn]);

@@ -1,5 +1,5 @@
 // Smoke: sign in with the dev OTP, finish the onboarding stand-in, move
-// between tabs, use Mode privasi and the amount keypad, sign out.
+// between tabs, use Mode privasi, the amount keypad and the step-up PIN, sign out.
 import { expect, test, type Page } from '@playwright/test';
 
 import { mockApi, useRealApi } from './mockApi';
@@ -65,7 +65,7 @@ test('wrong OTP shows the attempts left', async ({ page }) => {
   await expect(page.getByText('Kode salah. Sisa 4 percobaan.')).toBeVisible();
 });
 
-test('amount keypad, shorthand and privacy mode', async ({ page }) => {
+test('amount keypad, shorthand, step-up PIN and privacy mode', async ({ page }) => {
   await signIn(page);
   await page.getByTestId('onboarding-finish').click();
   await expect(page.getByTestId('beranda-screen')).toBeVisible();
@@ -83,6 +83,18 @@ test('amount keypad, shorthand and privacy mode', async ({ page }) => {
   await expect(page.getByTestId('kit-amount-value')).toHaveText('5000000 (Rp 50.000)');
 
   await expect(page.getByTestId('kit-amount-display')).toHaveText('Rp 1.250.000');
+
+  if (!useRealApi) {
+    // Step-up PIN prompt: a wrong PIN keeps it open with an error, the right one closes it.
+    await page.getByTestId('kit-step-up').click();
+    await expect(page.getByTestId('step-up-sheet')).toBeVisible();
+    await page.getByTestId('step-up-pin').fill('111111');
+    await expect(page.getByText('Kamu tidak punya akses untuk ini.')).toBeVisible();
+    await page.getByTestId('step-up-pin').fill('135790');
+    await expect(page.getByTestId('step-up-sheet')).toBeHidden();
+    await expect(page.getByTestId('toast')).toContainText('OK');
+  }
+
   await page.goto('/beranda');
   await page.getByTestId('beranda-privacy-toggle').click();
   await page.goto('/dev/kit');

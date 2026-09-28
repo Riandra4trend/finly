@@ -87,7 +87,7 @@ export default function KitScreen() {
         <Button label="Ghost" variant="ghost" onPress={() => toast.error('Gagal menyimpan')} />
         <Button label="Danger" variant="danger" onPress={() => void confirm({ title: 'Yakin?', body: 'Tidak bisa dibatalkan.', destructive: true })} />
         <Button label="Loading" loading />
-        <Button label="Step-up (PIN)" variant="secondary" onPress={() => void requestStepUp().then(() => toast.success('OK')).catch(() => undefined)} />
+        <Button label="Step-up (PIN)" variant="secondary" testID="kit-step-up" onPress={() => void requestStepUp().then(() => toast.success('OK')).catch(() => undefined)} />
       </Card>
       <Card>
         <EmptyState title="Belum ada data" body="Contoh tampilan kosong." action={{ label: 'Tambah', onPress: () => undefined }} />

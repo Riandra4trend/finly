@@ -56,6 +56,17 @@ export async function mockApi(page: Page) {
       return json(route, 200, user);
     }
     if (path === '/v1/auth/logout') return route.fulfill({ status: 204, headers: CORS });
+    if (method === 'POST' && path === '/v1/auth/step-up') {
+      const { pin } = request.postDataJSON() as { pin?: string };
+      if (pin !== '135790') {
+        return route.fulfill({
+          status: 403,
+          headers: { ...CORS, 'Content-Type': 'application/problem+json' },
+          body: JSON.stringify({ type: 'about:blank', title: 'Wrong PIN', status: 403, code: 'forbidden' }),
+        });
+      }
+      return json(route, 200, { stepUpToken: 'demo-step-up', expiresAt: new Date(Date.now() + 300_000).toISOString() });
+    }
     return route.fulfill({
       status: 404,
       headers: { ...CORS, 'Content-Type': 'application/problem+json' },
