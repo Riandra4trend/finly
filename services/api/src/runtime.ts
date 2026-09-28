@@ -53,10 +53,19 @@ export async function openDevDatabase(config: Config, log: Logger): Promise<Data
   });
 }
 
-export async function runSeeds(log: Logger): Promise<void> {
+/**
+ * Runs every seed step in order. With `tolerateErrors` (dev start), a failing
+ * step is logged and skipped so one broken step cannot stop the server.
+ */
+export async function runSeeds(log: Logger, options: { tolerateErrors?: boolean } = {}): Promise<void> {
   for (const step of seedSteps) {
     log.info(`seed: ${step.name}`);
-    await step.run();
+    try {
+      await step.run();
+    } catch (error) {
+      if (!options.tolerateErrors) throw error;
+      log.error({ step: step.name, err: { name: (error as Error).name, message: (error as Error).message } }, 'seed_step_failed');
+    }
   }
 }
 

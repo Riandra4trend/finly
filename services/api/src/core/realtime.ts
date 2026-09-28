@@ -101,3 +101,14 @@ export function emitToCircle(circleId: string, event: string, payload: unknown):
 export function emitToBill(billId: string, event: string, payload: unknown): void {
   io?.to(`bill:${billId}`).emit(event, payload);
 }
+
+/**
+ * Tells clients to refetch TanStack Query keys, for example
+ * invalidate({ userIds: [a, b], circleId }, [['bills', billId], ['debts']]).
+ */
+export function invalidate(target: { userIds?: readonly string[]; circleId?: string | null; billId?: string | null }, keys: readonly (readonly string[])[]): void {
+  const payload = { keys };
+  for (const userId of new Set(target.userIds ?? [])) emitToUser(userId, 'invalidate', payload);
+  if (target.circleId) emitToCircle(target.circleId, 'invalidate', payload);
+  if (target.billId) emitToBill(target.billId, 'invalidate', payload);
+}

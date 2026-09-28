@@ -39,8 +39,8 @@ const Env = z.object({
   PUBLIC_API_URL: z.string().default('http://localhost:4000'),
   /** Where the app is reachable (invite /i/<token> and guest /g/<token> links). */
   PUBLIC_APP_URL: z.string().default('http://localhost:8081'),
-  /** Seed DEMO data when the database is empty (dev). */
-  SEED_ON_EMPTY: bool.default(true),
+  /** Run every (idempotent) seed step at each dev start, so new DEMO data appears after a merge. */
+  SEED_ON_START: bool.default(true),
   /** Recreate the dev database when the schema removed a table or column. */
   DB_RESET_ON_DESTRUCTIVE_CHANGE: bool.default(true),
   /** Domain for per-user inbound email addresses (capture-channels stream). */

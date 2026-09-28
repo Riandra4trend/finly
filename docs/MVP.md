@@ -63,7 +63,7 @@ Boundaries: `@finly/domain` has no dependencies and no I/O. The app never import
 | `pnpm typecheck` | `tsc --noEmit` in every package |
 | `pnpm --filter <package> test` | One package's tests |
 
-Ports: API and Socket.IO 4000 (`PORT`); Expo web 8081 (Metro default). The API auto-seeds DEMO data when the dev database is empty (`SEED_ON_EMPTY`, default true).
+Ports: API and Socket.IO 4000 (`PORT`); Expo web 8081 (Metro default). In development the API runs every seed step at each start (`SEED_ON_START`, default true; steps are idempotent, and a failing step is logged and skipped), so DEMO data from newly merged streams appears without `pnpm seed`.
 
 Memory is tight on the build machine: run vitest with `--maxWorkers=2`, never several heavy commands at once, and stop any server you start (kill it by PID).
 
@@ -79,7 +79,7 @@ Memory is tight on the build machine: run vitest with `--maxWorkers=2`, never se
 | `CORS_ORIGINS` | `*` | Comma-separated in production |
 | `PUBLIC_API_URL` | `http://localhost:4000` | Base of signed file URLs |
 | `PUBLIC_APP_URL` | `http://localhost:8081` | Base of invite `/i/<token>` and guest `/g/<token>` links |
-| `SEED_ON_EMPTY`, `DB_RESET_ON_DESTRUCTIVE_CHANGE` | `true`, `true` | Dev only |
+| `SEED_ON_START`, `DB_RESET_ON_DESTRUCTIVE_CHANGE` | `true`, `true` | Dev only |
 | `INBOUND_EMAIL_DOMAIN` | `inbound.finly.local` | Per-user forwarding addresses (capture-channels) |
 | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | `off` | Optional extraction fallback; off by default |
 
@@ -98,9 +98,9 @@ OTP code `123456` for everyone (dev provider); PIN `123456` (seeded in `pin_cred
 
 ## 5. Conventions
 
-- **Ids:** UUIDv7 from `newId()` (`@finly/domain`). Clients may create ids (bill items, participants, capture `clientId`); the server validates them as UUIDs.
+- **Ids:** UUIDv7 from `newId()` (`@finly/domain`). Clients may create ids (bill items, participants, capture `clientId`); the server validates them as UUIDs. `newId()` needs `crypto.getRandomValues`: React Native needs a polyfill (for example `expo-crypto` or `react-native-get-random-values`) imported before `@finly/domain` is used.
 - **Money:** `amountMinor: number` (integer sen) plus `currency: 'IDR'`. User-entered and bill amounts are whole rupiah (divisible by 100; `WholeRupiahMinor` in `@finly/validation`). Captured amounts may carry sen. Parse with `parseRupiah("50rb")`, format with `formatRupiah(n)`, copy with `copyableRupiah(n)`, allocate with `allocateLargestRemainder(total, weights, unit)`. Never use floats for money.
-- **Time:** instants as ISO 8601 strings in JSON and `timestamptz` in the database; local days with `localDay(instant, tz)`; quiet hours with `isQuietHours(instant, tz)` (21:00 to 08:00).
+- **Time:** instants as ISO 8601 strings in JSON and `timestamptz` in the database (rows hold `Date` objects: convert with `.toISOString()` before returning, or the response schema fails with a 500); local days with `localDay(instant, tz)`; quiet hours with `isQuietHours(instant, tz)` (21:00 to 08:00).
 - **JSON:** camelCase. Lists return `{ items, nextCursor }` with opaque cursors (`encodeCursor`/`decodeCursor` in `core/pagination.ts`) and `?cursor=&limit=` (`PageQuery`).
 - **Errors:** `application/problem+json`: `{ type: "/problems/<code>", title, status, code, detail? }` plus `errors: [{ path, message }]` for `400 validation_failed`. Throw `errors.notFound('bill_not_found')` and friends from `core/errors.ts`; codes are stable snake_case. Never put amounts, names, account numbers or captured text in an error. Common codes: `unauthorized`, `forbidden`, `step_up_required` (403), `security_locked` (423), `not_found`/`<thing>_not_found`, `validation_failed`, `version_conflict` (409), `rate_limited`/`otp_*` (429), `idempotency_key_reused` (422), `idempotency_in_progress` (409).
 - **Authorization:** every route has `preHandler: requireAuth` unless deliberately public (health, OTP, refresh, signed file content, guest and invite previews by token). Check ownership or membership on every read and write; answer 404 (not 403) for resources the viewer may not know exist.
@@ -237,7 +237,7 @@ Tests: `services/api/src/test/helpers.ts`: `const t = await createTestApp()` (ow
 | `files.ts` | `saveFile({ ownerUserId, purpose, mime, data: Buffer, tx? })`, `getFile(id)`, `readFileContent(id)`, `signedFileUrl(id, ttlSeconds = 600)` (authorize first; the URL is the capability), `verifyFileSignature` |
 | `crypto.ts` | `encryptField(plaintext, context?)`, `decryptField(ciphertext, context?)`, `encryptAccountNumber(paymentMethodId, number)`, `decryptAccountNumber(paymentMethodId, enc)`, `blindIndex(value, purpose)` (HMAC; purposes in use: `phone`, `account_number`), `randomToken()`, `hashToken(token)`, `safeEqual`, `hashPin`, `verifyPin`, `maskLast4(number)` → `"•••• 4821"` |
 | `ledger.ts` | `postEntry(tx \| undefined, draft: EntryDraft) → { entryId, created }`, `postEntries(tx, drafts)`, `reverseEntry(tx, ownerUserId, entryId, { description?, source? }?)`, `resolveAccountRef(tx, ownerUserId, ref, currency)`, `ensureCounterparty(tx, ownerUserId, ref)`, `ensureCategoryAccount`, `ensureOpeningBalanceAccount`, `findCategory(tx, ownerUserId, { categoryId? , categoryCode? })`, `entryLines(tx, entryId)`, `accountBalance(tx, accountId)`, `accountBalances(tx, ownerUserId) → Map`, `counterpartyBalances(tx, ownerUserId) → [{ counterpartyId, linkedUserId, name, receivableMinor, payableMinor }]` |
-| `realtime.ts` | `emitToUser(userId, event, payload)`, `emitToCircle(circleId, …)`, `emitToBill(billId, …)`, `registerRoomAuthorizer(kind, (userId, id) => Promise<boolean>)` |
+| `realtime.ts` | `emitToUser(userId, event, payload)`, `emitToCircle(circleId, …)`, `emitToBill(billId, …)`, `invalidate({ userIds?, circleId?, billId? }, keys: string[][])` (sends `invalidate { keys }`), `registerRoomAuthorizer(kind, (userId, id) => Promise<boolean>)` |
 | `scheduler.ts` | `scheduler.every(name, ms, fn)`, `scheduler.runNow(name)` (use the jobs registry instead of calling `every` directly) |
 | `idempotency.ts` | automatic for every mutating request with `Idempotency-Key` |
 | `pagination.ts` | `encodeCursor(time, id)`, `decodeCursor(cursor)` |

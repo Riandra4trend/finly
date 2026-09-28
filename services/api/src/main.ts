@@ -14,8 +14,8 @@ initContext(config, database, consoleLogger);
 const app = await buildApp({ config });
 initContext(config, database, app.log);
 
-if (config.SEED_ON_EMPTY && config.NODE_ENV !== 'production' && (await isDatabaseEmpty(database))) {
-  await runSeeds(app.log);
+if (config.NODE_ENV !== 'production' && (config.SEED_ON_START || (await isDatabaseEmpty(database)))) {
+  await runSeeds(app.log, { tolerateErrors: true });
 }
 
 for (const job of jobs) scheduler.every(job.name, job.everyMs, job.run);
