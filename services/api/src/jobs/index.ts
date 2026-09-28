@@ -1,0 +1,6 @@
+// Scheduled job registry: append one line per job; never reorder others (docs/MVP.md).
+import type { JobDefinition } from '../core/module.ts';
+
+export const jobs: JobDefinition[] = [
+  (await import('./cleanup.ts')).default,
+];

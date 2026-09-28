@@ -12,7 +12,11 @@ minimumReleaseAge: 1440
 
 # Dependency lifecycle scripts run only for packages listed here. Add each entry
 # with a comment giving the reason. An unreviewed build fails the install.
-allowBuilds: {}
+allowBuilds:
+  # esbuild (via drizzle-kit, MVP schema bootstrap): reviewed and not run. Its
+  # postinstall only validates the binary, which the @esbuild/<platform>
+  # optional dependency already provides.
+  esbuild: false
 strictDepBuilds: true
 
 # Transitive dependencies may not come from git or tarball URLs.

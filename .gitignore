@@ -15,3 +15,6 @@ coverage/
 
 # Logs
 *.log
+
+# Local dev data (PGlite database, stored files)
+.data/

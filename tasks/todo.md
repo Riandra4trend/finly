@@ -2,6 +2,8 @@
 
 Status: Draft for approval (2026-09-28)
 
+> **MVP build profile active (2026-09-28).** The product owner chose an MVP of P1 to P5 built in parallel streams; `docs/MVP.md` is the binding contract and overrides the per-task process on this board until the MVP is done. MVP progress is logged in `docs/PROGRESS.md`; the tasks below remain the production backlog.
+
 **Scope.** This is the §0.1 `tasks/todo.md`: the index and status board for all 611 tasks in `tasks/todo/`, phases P0 to P8 of [tasks/plan.md](plan.md). It covers what the plan covers: §0 to §6 and F1 to F14 in full, F15 up to where the spec text stops, and F16 to F21 only to the depth of their §2 scope lines and cross-references. Work that needs a missing section (§7, §8.1, §8.3, §8.4, §11, §12, §17, the rest of F15, the detail of F16 to F21) is listed as blocked with its GAP id; see [docs/OPEN_QUESTIONS.md](../docs/OPEN_QUESTIONS.md). Today: 2 tasks are done, 519 are todo and 90 are blocked. No task starts until the product owner approves the plan (§0.1).
 
 ## How to use this board

@@ -2,6 +2,13 @@
 
 Status: Draft for approval (2026-09-28)
 
+## MVP build profile (active; overrides the per-task process below)
+
+- The product owner chose an MVP build of P1 to P5 (2026-09-28). **`docs/MVP.md` is the binding contract**: stack deviations (one Expo app, Fastify, PGlite, in-process jobs, tesseract.js, no Valkey), paths, conventions, cross-stream interfaces, stream ownership and how to extend each registry.
+- While it is active, the MVP profile overrides the task-per-PR process in `tasks/` and production-only requirements where they conflict: work in the MVP streams, keep code clean and simple, write only the critical tests listed in `docs/MVP.md` section 1, and verify with `pnpm typecheck` and `pnpm test`.
+- Out of scope: chat, Flip and payment handoff, per-friend or per-bill grants, separate web/admin apps, infra, analytics, iOS extensions. Security basics, money rules and "never invent external facts" still apply.
+- Commands: `pnpm dev` (API on :4000 and the app), `pnpm seed`, `pnpm test`, `pnpm typecheck`. DEMO sign-in: phone `081100000001` (Andi), OTP `123456`, PIN `123456`.
+
 **Scope.** The single agent rules file (§0.2, ADR-001): stack, commands, layout, conventions, boundaries and pointers. It points to the documents rather than copying them. `docs/SPEC.md` is complete for §0–§6 and F1–F14; F15 stops mid-sentence; F16–F21 exist only as §2 scope lines and cross-references; §7, §8.1, §8.3, §8.4, §11, §12 and §17 are missing (GAP-001 to GAP-018).
 
 ## How to work

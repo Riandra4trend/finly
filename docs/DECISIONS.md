@@ -80,6 +80,7 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 | ADR-068 | Task file names | Accepted |
 | ADR-069 | Workspace toolchain as installed | Accepted |
 | ADR-070 | TypeScript compilers, tsconfig presets and the shared vitest config | Accepted |
+| ADR-071 | MVP build profile: Fastify, PGlite, in-process jobs, source-only TypeScript packages | Accepted (MVP) |
 
 ## Where the spec conflicts in VERIFIED_FACTS.md are resolved
 
@@ -1204,3 +1205,17 @@ The API outline marks every guarded operation `reauth`. `pnpm --filter @finly/ap
 **Alternatives considered.** The `typescript-7` alias in every package (its `tsc` replaces TypeScript 6); `"typescript": "npm:@typescript/typescript6"` with its `tsc6` bin (fact S4-04; only 6.0.2, and `tsc` would mean TypeScript 7); a root `vitest.config.ts` found by searching upward (vitest 5.0.2 does not search); a `tooling/vitest-config` package (one more module in ARCHITECTURE 2.1, and a dependency cycle with `@finly/tsconfig`, whose own tests use the shared config); `exactOptionalPropertyTypes` in `base` (friction with third-party types; a package may enable it).
 
 **Sources.** Facts S4-01, S4-04. <https://registry.npmjs.org/typescript> (7.0.2 bin `tsc`, 6.0.3 bins `tsc` and `tsserver`), <https://registry.npmjs.org/vitest> (5.0.2 `peerDependencies` and `peerDependenciesMeta`), <https://registry.npmjs.org/vite> (8.3.1 published 2026-09-24), <https://registry.npmjs.org/@types/node> (24.19.0 published 2026-09-25).
+
+## ADR-071: MVP build profile: Fastify, PGlite, in-process jobs, source-only TypeScript packages
+
+**Status:** Accepted for the MVP build. **Date:** 2026-09-29.
+
+**Context.** The product owner asked for a working MVP of P1 to P5 overnight (2026-09-28), without chat, Flip handoff, per-friend grants, separate web/admin apps or infrastructure. The build machine has no Docker, PostgreSQL, Redis, JDK, Android SDK or Xcode, and several agents build in parallel.
+
+**Decision.** `docs/MVP.md` is the binding contract. In short: one Expo app for Android, iOS and web; Fastify 5 with zod 4 instead of NestJS; PGlite (PostgreSQL in WASM) through Drizzle instead of a PostgreSQL server, with the schema bootstrapped from the TypeScript schema by `drizzle-kit/api` instead of committed migrations, and ledger invariants as database triggers; an in-process scheduler instead of BullMQ/Valkey; Socket.IO on the API process; local-disk files with signed URLs; env keys instead of KMS; tesseract.js for OCR; money as JavaScript safe integers in minor units (bigint only inside `@finly/domain` arithmetic); shared zod schemas instead of OpenAPI generation; workspace packages export TypeScript source (`.ts` imports, `erasableSyntaxOnly`) and Node 24 runs it directly. No RLS: authorization is enforced in code.
+
+**Consequences.** Everything runs locally with `pnpm dev`. Moving to production needs PostgreSQL with migrations and RLS, a job queue, object storage, KMS, real OTP and push providers, OpenAPI and the per-task hardening in `tasks/`. ADR-006, ADR-012, ADR-013, ADR-015, ADR-018, ADR-019 and ADR-049 are suspended for the MVP, not withdrawn.
+
+**Alternatives considered.** The planned stack (needs services this machine lacks); SQLite (different SQL dialect from the target PostgreSQL); `pglite-socket` with a separate server process (more moving parts for no MVP benefit).
+
+**Sources.** None external.

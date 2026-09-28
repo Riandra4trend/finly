@@ -1,0 +1,9 @@
+{
+  "extends": "@finly/tsconfig/node-service.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src"]
+}
