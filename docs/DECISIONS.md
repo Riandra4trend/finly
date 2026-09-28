@@ -12,7 +12,7 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 |---|---|---|
 | ADR-001 | One agent rules file: AGENTS.md | Accepted |
 | ADR-002 | Per-phase task files with tasks/todo.md as the index | Accepted; amended by ADR-068 |
-| ADR-003 | Toolchain pins and dependency policy | Accepted; amended by ADR-069 |
+| ADR-003 | Toolchain pins and dependency policy | Accepted; amended by ADR-069 and ADR-070 |
 | ADR-004 | Module boundaries and added workspace packages | Accepted |
 | ADR-005 | Identifier scheme: UUIDv7, separate opaque tokens | Accepted |
 | ADR-006 | Money library and allocation method | Accepted |
@@ -79,6 +79,7 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 | ADR-067 | Security tooling chosen in P0 | Accepted |
 | ADR-068 | Task file names | Accepted |
 | ADR-069 | Workspace toolchain as installed | Accepted |
+| ADR-070 | TypeScript compilers, tsconfig presets and the shared vitest config | Accepted |
 
 ## Where the spec conflicts in VERIFIED_FACTS.md are resolved
 
@@ -136,7 +137,7 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 
 ## ADR-003: Toolchain pins and dependency policy
 
-**Status:** Accepted; amended by ADR-069. **Date:** 2026-09-28.
+**Status:** Accepted; amended by ADR-069 and ADR-070. **Date:** 2026-09-28.
 
 **Context.** §0.9 asks for the latest stable versions, pinned; §0.7 asks that every new dependency be justified (licence, size, maintenance); §4 names pnpm workspaces, Turborepo and strict TypeScript. The verified versions carry traps: TypeScript 7 has no programmatic API (fact S4-04), several tools still need TypeScript 6, and the Nest 12 CLI needs Node 24.15+ on the 24 line (fact S4-10).
 
@@ -144,10 +145,10 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 - Node 24 LTS (24.21.0) now, Node 26 after it becomes LTS on 2026-10-28; Node 20 is not allowed (fact S4-01). CI and dev images meet the Nest 12 CLI floor. (Amended by ADR-069: pnpm enforces `^24.15.0` through `devEngines.runtime`; 24.21.0 is pinned in `.nvmrc` and declared in `engines`.)
 - pnpm 12.x pinned through `packageManager`/`devEngines`, workspace settings in `pnpm-workspace.yaml`, `minimumReleaseAge` kept and an `allowBuilds` allowlist (fact S4-02). (Amended by ADR-069: pnpm 12.5.1.)
 - turbo 2.11.x without config deprecated in 2.9 (fact S4-03). (Amended by ADR-069: turbo 2.11.4.)
-- `typescript` 6.0.x is the resolvable package (Nest build and the swagger plugin, typescript-eslint 8.70.1, openapi-typescript). TypeScript 7.0.2 runs under an npm alias for fast `noEmit` checks only. tsconfig has no `baseUrl` and no node10 resolution (fact S4-04).
+- `typescript` 6.0.x is the resolvable package (Nest build and the swagger plugin, typescript-eslint 8.70.1, openapi-typescript). TypeScript 7.0.2 runs under an npm alias for fast `noEmit` checks only. tsconfig has no `baseUrl` and no node10 resolution (fact S4-04). (Amended by ADR-070: `typescript` 6.0.3; TypeScript 7.0.2 is installed only in `@finly/tsconfig` and runs as `tsc7`.)
 - ESM for all packages and services. A P0 spike confirms Nest 12 and the swagger plugin under ESM; if that fails, `services/api` builds as CJS and consumes ESM packages through `require(esm)` (fact S4-10).
 - Python 3.14 for `services/ml`; 3.13 only if needed wheels are missing (fact S4-20).
-- vitest 5.0.2 is the TypeScript test runner. Only its Node engines range is verified (fact S4-01); choosing it is an engineering call. The property-testing library is chosen in P0 (unverified).
+- vitest 5.0.2 is the TypeScript test runner. Only its Node engines range is verified (fact S4-01); choosing it is an engineering call. (Amended by ADR-070: with its peer `vite` 8.3.1 and one shared config, `vitest.shared.ts`.) The property-testing library is chosen in P0 (unverified).
 - Every new dependency is justified in its PR and listed in a dependency register. Renovate with a fast lane for security releases, because Next.js now ships scheduled security releases (fact S4-05).
 
 **Consequences.** CI runs two TypeScript compilers (6.0.x is authoritative, 7.0.2 is for speed). A Node 26 upgrade task falls due after 2026-10-28. The dependency register feeds the licence review in GAP-042.
@@ -1180,3 +1181,26 @@ The API outline marks every guarded operation `reauth`. `pnpm --filter @finly/ap
 **Alternatives considered.** pnpm 12.6.0 (blocked on the development machine); pnpm 11.27.1 (JavaScript, runs, but ADR-003 pins 12.x); `devEngines.runtime` `^24.21.0` (refuses the development machine); `onFail: "download"` (keeps Node exact but does not refuse Node 20, and the lockfile differs when only some machines download).
 
 **Sources.** Facts S4-01, S4-02, S4-03, S4-10. <https://registry.npmjs.org/pnpm> (12.5.1 published 2026-09-18, 12.6.0 on 2026-09-22), <https://registry.npmjs.org/turbo> (2.11.4 published 2026-09-24, 2.11.5 on 2026-09-28), <https://raw.githubusercontent.com/pnpm/pnpm.io/main/docs/package_json.md> (`devEngines.runtime`), <https://raw.githubusercontent.com/pnpm/pnpm.io/main/docs/settings/dependency-resolution.md> (`minimumReleaseAge`), <https://raw.githubusercontent.com/pnpm/pnpm.io/main/docs/settings/build.md> (`allowBuilds`, `strictDepBuilds`), the pnpm 12.6.0 `CHANGELOG.md` shipped in the `pnpm` package.
+
+## ADR-070: TypeScript compilers, tsconfig presets and the shared vitest config
+
+**Status:** Accepted. **Date:** 2026-09-28.
+
+**Context.** T-P0-002 installed both TypeScript compilers and vitest and found three things ADR-003 did not foresee. (1) `typescript` 6.0.3 and TypeScript 7.0.2 both publish a bin named `tsc`. When one package depends on `typescript` and on the alias `typescript-7` (`npm:typescript@7.0.2`), pnpm 12.5.1 links the higher version, so `tsc` silently became TypeScript 7.0.2. (2) vitest 5.0.2 declares `vite` (`^6.4.0 || ^7.0.0 || ^8.0.0`) as a required peer dependency, not a dependency. (3) vitest 5.0.2 looks for its config file only in the directory it runs in, never in a parent directory.
+
+**Decision.**
+- `typescript` 6.0.3 is the resolvable package, and its `tsc` runs every package's `typecheck` script (`tsc --noEmit`), which is authoritative and part of `pnpm verify`.
+- TypeScript 7.0.2 is installed in one place, as the dependency `"typescript-7": "npm:typescript@7.0.2"` of `@finly/tsconfig`, which provides it as the `tsc7` command (`tooling/tsconfig/bin/tsc7.js`). Every package's `typecheck:fast` script runs `tsc7 --noEmit`; it is not part of `pnpm verify`. No other package depends on `typescript-7`, because its `tsc` would replace TypeScript 6 there. Inside `@finly/tsconfig`, the scripts call both compilers by path.
+- `tooling/tsconfig` exports three presets, which packages extend as `@finly/tsconfig/<preset>.json`:
+  - `base`: `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`; `module` and `moduleResolution` `nodenext`, `moduleDetection` `force`, `verbatimModuleSyntax`, `isolatedModules`, `resolveJsonModule`; `target` and `lib` `es2022`; `types` `[]`; `skipLibCheck`; `outDir` `${configDir}/dist`; `sourceMap`. No `baseUrl`, `paths` or node10 resolution (fact S4-04).
+  - `library`: `base` plus `declaration` and `declarationMap`. It has no platform types, so shared code cannot use Node or DOM globals.
+  - `node-service`: `base` plus `target` and `lib` `es2024` and `types` `["node"]`.
+- Tool versions that every package declares live in the pnpm default catalog in `pnpm-workspace.yaml`: `typescript` 6.0.3, `vitest` 5.0.2, `vite` 8.3.1 and `@types/node` 24.19.0. Packages declare them as `"catalog:"`.
+- One vitest config, `vitest.shared.ts` at the repository root. Each package's `vitest.config.ts` re-exports it, or combines it with `mergeConfig` when the package needs more, such as a DOM environment. It runs only `{src,test}/**/*.test.{ts,tsx}` (never compiled copies in `dist/`) in the Node environment, sets `allowOnly: false` so a committed `.only` fails instead of skipping the other tests, and restores mocks, environment variables and globals after each test. turbo's `test` and `test:scrub` tasks list it as an input (`$TURBO_ROOT$/vitest.shared.ts`), so a change reruns every package's tests.
+- `vite` 8.3.1 is pinned in the root `devDependencies` as vitest's peer; pnpm resolves the peer from the workspace root. The root also declares `vitest` because `vitest.shared.ts` imports `vitest/config`.
+
+**Consequences.** Every TypeScript package declares `@finly/tsconfig` (`workspace:*`), `typescript` and `vitest` (`catalog:`), has the scripts `typecheck`, `typecheck:fast` and `test` (`vitest run`), and a one-line `vitest.config.ts`. `tooling/tsconfig` tests that each preset is strict ESM without `baseUrl` or node10 resolution, and that both compilers report the same strict errors on a fixture. The React Native and Next.js presets come with T-P0-049 and T-P0-054; T-P0-049 checks the `library` `es2022` target and lib against Hermes. `services/api` adds the decorator options Nest needs in its own tsconfig. CI runs `typecheck:fast` (T-P0-006).
+
+**Alternatives considered.** The `typescript-7` alias in every package (its `tsc` replaces TypeScript 6); `"typescript": "npm:@typescript/typescript6"` with its `tsc6` bin (fact S4-04; only 6.0.2, and `tsc` would mean TypeScript 7); a root `vitest.config.ts` found by searching upward (vitest 5.0.2 does not search); a `tooling/vitest-config` package (one more module in ARCHITECTURE 2.1, and a dependency cycle with `@finly/tsconfig`, whose own tests use the shared config); `exactOptionalPropertyTypes` in `base` (friction with third-party types; a package may enable it).
+
+**Sources.** Facts S4-01, S4-04. <https://registry.npmjs.org/typescript> (7.0.2 bin `tsc`, 6.0.3 bins `tsc` and `tsserver`), <https://registry.npmjs.org/vitest> (5.0.2 `peerDependencies` and `peerDependenciesMeta`), <https://registry.npmjs.org/vite> (8.3.1 published 2026-09-24), <https://registry.npmjs.org/@types/node> (24.19.0 published 2026-09-25).

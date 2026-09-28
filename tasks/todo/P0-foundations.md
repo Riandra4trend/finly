@@ -55,7 +55,7 @@ A runnable, always-green empty product with the money, split and ledger foundati
 - **Slice:** S-P0-01
 - **Refs:** §4 strict TypeScript; ADR-003; facts S4-01, S4-04
 - **Depends on:** T-P0-001
-- **Status:** todo
+- **Status:** done
 - **Goal:** One strict ESM TypeScript configuration and one test runner for every TypeScript package.
 - **Acceptance criteria:**
   - `tooling/tsconfig` (`@finly/tsconfig`) exports `base`, `library` and `node-service` presets: `strict`, ESM resolution, no `baseUrl`, no node10 resolution (fact S4-04). The React Native and Next.js presets are added by T-P0-049 and T-P0-054.

@@ -216,7 +216,7 @@ finly/
 | `packages/design-tokens` | Tokens compiled to a Tailwind v4 `@theme` block and a React Native object | none |
 | `packages/db` | Drizzle PostgreSQL schema, SQL migrations, RLS policies and roles, invariant triggers, DEMO seed | domain, validation |
 | `packages/backend` | Server application layer: repositories and the transaction wrapper that sets RLS context, posting persistence, KMS envelope crypto and blind indexes, payment-method visibility policy, outbox writer, notification composition, provider interfaces and mocks | db, domain, parsers, validation, i18n |
-| `tooling/tsconfig` | Strict ESM tsconfig presets, no `baseUrl`, no node10 resolution | none |
+| `tooling/tsconfig` | Strict ESM tsconfig presets, no `baseUrl`, no node10 resolution; the `tsc7` command for TypeScript 7 (ADR-070) | none |
 | `tooling/eslint-config` | Lint config including the boundary rules in 2.3 | none |
 | `infra/terraform` | AWS ap-southeast-3 dev, staging and prod | none |
 | `infra/local` | docker compose stack and mock wiring (§0.10, ADR-056) | none |

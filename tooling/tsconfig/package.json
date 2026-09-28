@@ -1,0 +1,28 @@
+{
+  "name": "@finly/tsconfig",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Strict ESM tsconfig presets and the tsc7 fast-check command (ADR-003, ADR-070)",
+  "type": "module",
+  "exports": {
+    "./base.json": "./base.json",
+    "./library.json": "./library.json",
+    "./node-service.json": "./node-service.json"
+  },
+  "bin": {
+    "tsc7": "./bin/tsc7.js"
+  },
+  "scripts": {
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "typecheck:fast": "node bin/tsc7.js --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "typescript-7": "npm:typescript@7.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

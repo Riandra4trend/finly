@@ -1,0 +1,4 @@
+{
+  "extends": "../../node-service.json",
+  "files": ["violations.ts"]
+}

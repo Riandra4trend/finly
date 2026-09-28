@@ -23,7 +23,7 @@ Status: Draft for approval (2026-09-28)
 
 Pins are from VERIFIED_FACTS "Recommended version pins" (2026-09-28) and ADR-003. "Pin at build time" means no verified version exists: choose it in the named task, justify it in the dependency register and record an ADR.
 
-- **Workspace:** Node 24.21.0 LTS (Node 26 after it becomes LTS on 2026-10-28; Node 20 refused); pnpm 12.5.1 via `packageManager`/`devEngines` with `minimumReleaseAge` and `allowBuilds`; turbo 2.11.4 (ADR-069); `typescript` 6.0.x (authoritative) plus TypeScript 7.0.2 under an alias for `--noEmit` checks only; typescript-eslint 8.70.1; vitest 5.0.2; ESM everywhere (CJS fallback for `services/api` only if the P0 spike fails). Property-test library: pin at build time (T-P0-008).
+- **Workspace:** Node 24.21.0 LTS (Node 26 after it becomes LTS on 2026-10-28; Node 20 refused); pnpm 12.5.1 via `packageManager`/`devEngines` with `minimumReleaseAge` and `allowBuilds`; turbo 2.11.4 (ADR-069); `typescript` 6.0.3 (authoritative, `tsc`) plus TypeScript 7.0.2 as `tsc7` from `@finly/tsconfig` for `--noEmit` checks only (ADR-070); typescript-eslint 8.70.1; vitest 5.0.2 with vite 8.3.1; @types/node 24.19.0; ESM everywhere (CJS fallback for `services/api` only if the P0 spike fails). Property-test library: pin at build time (T-P0-008).
 - **Mobile:** expo ~57.0.25 (at least 57.0.23); react-native 0.86.3; react 19.2.3; Hermes V1, no JSC fallback; expo-router 57.0.23 (`@react-navigation/*` imports banned); expo-sqlite 57.0.3 with SQLCipher; expo-secure-store 57.0.4; expo-local-authentication 57.0.3; expo-notifications 57.0.21 (send through FCM/APNs directly); @bacons/apple-targets 5.0.0; @tanstack/react-query ^5.104; zustand ^5.0.15; eas-cli 24.8.0; Android min/compile/target SDK 24/36/36; iOS 16.4. expo-app-intents: do not pin yet.
 - **Web and admin:** next 16.3.6 (16.3.7 when released); react 19.3.0; tailwindcss 4.x; radix-ui 1.6.7 through shadcn CLI 4.21.0 (`-b radix`); serwist 9.5.12; next-intl/use-intl 4.14.7.
 - **API, worker, email:** @nestjs/core and @nestjs/platform-fastify 12.1.1 (fastify 5.12.5); @nestjs/swagger 12.0.2 with `setOpenAPIVersion('3.1.0')`; zod 4.6.5; zod-openapi 6.0.2; openapi-typescript 7.13.0 and openapi-fetch 0.17.0 (orval 8.38.0 fallback); bullmq 6.x with @nestjs/bullmq 12.0.0; socket.io 4.8.x with @socket.io/redis-streams-adapter 0.3.1; dinero.js 2.0.2 (`dinero.js/bigint`); drizzle-orm >=0.45.3 and drizzle-kit 0.31.x; mailauth 7.1.0 (exact); postal-mime 4.0.0.
@@ -40,6 +40,8 @@ Run from the repository root. pnpm refuses Node outside `^24.15.0` (ADR-069); CI
 pnpm install --frozen-lockfile   install exactly what pnpm-lock.yaml records
 pnpm verify                      typecheck, lint, test, build in every package (the always-green gate, §0.6)
 pnpm verify:affected             same, for packages changed against main and their dependents
+pnpm turbo run typecheck:fast    TypeScript 7 `--noEmit` check in every package (not part of verify)
+pnpm --filter <package> test     one package's tests (vitest run)
 pnpm dev                         every package's dev script
 ```
 
@@ -90,6 +92,7 @@ tooling/   tsconfig, eslint-config        infra/  terraform, local
 - **Errors:** `application/problem+json` with stable snake_case codes; no amounts, names, account numbers or captured text in error bodies (M-022).
 - **Flags:** new flags fail closed (ADR-048); unverified integrations default off and show "unverified" in admin.
 - **Commits and PRs:** conventional commits; one logical change per PR, about 300 changed lines or fewer; every new dependency justified (licence, size, maintenance) and added to the dependency register (§0.6, §0.7).
+- **TypeScript packages:** extend `@finly/tsconfig/library.json` (shared code) or `node-service.json` (Node); declare `@finly/tsconfig` as `workspace:*`, and `typescript`, `vitest` and (with `node-service`) `@types/node` as `catalog:`; scripts `typecheck` (`tsc --noEmit`), `typecheck:fast` (`tsc7 --noEmit`) and `test` (`vitest run`); a `vitest.config.ts` that re-exports `../../vitest.shared.ts`. Never depend on `typescript-7` directly: its `tsc` would replace TypeScript 6 (ADR-070).
 - **Copy:** Bahasa Indonesia is the source catalog (`id`), with `en`; screens work with a screen reader.
 
 ## Boundaries
