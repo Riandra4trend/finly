@@ -70,57 +70,24 @@ export const DevInboundEmailInput = z.object({ raw: z.string().min(1).max(1_000_
 export type DevInboundEmailInput = z.infer<typeof DevInboundEmailInput>;
 
 // ---------------------------------------------------------------------------
-// Android notification capture
+// Capture consents (Android prominent disclosure, Google Play policy)
 // ---------------------------------------------------------------------------
 
-/** Version of the prominent-disclosure text the user agreed to (bump when the text changes). */
+/** Version of the notification-capture disclosure text (bump when the text changes). */
 export const NOTIFICATION_CAPTURE_CONSENT_VERSION = '2026-09-29';
 
-export const CaptureConsentInput = z.object({ version: z.string().trim().min(1).max(20) });
+export const CaptureConsentPurpose = z.enum(['notification_capture']);
+export type CaptureConsentPurpose = z.infer<typeof CaptureConsentPurpose>;
+
+export const CaptureConsentInput = z.object({ purpose: CaptureConsentPurpose, version: z.string().trim().min(1).max(20) });
 export type CaptureConsentInput = z.infer<typeof CaptureConsentInput>;
 
-export const CaptureConsentView = z.object({ purpose: z.string(), version: z.string(), grantedAt: IsoDateTime });
+export const CaptureConsentView = z.object({ purpose: CaptureConsentPurpose, version: z.string(), grantedAt: IsoDateTime });
 export type CaptureConsentView = z.infer<typeof CaptureConsentView>;
 
-/** PUT /v1/capture/android/health: what the device knows about its listener. */
-export const AndroidHealthInput = z.object({
-  installationId: z.string().trim().min(8).max(100),
-  accessGranted: z.boolean(),
-  listenerConnected: z.boolean(),
-  /** Low-RAM device on Android 10 or lower: the system never binds the listener. */
-  unsupported: z.boolean().default(false),
-  brand: z.string().trim().max(40).nullish(),
-  sdkInt: z.number().int().min(1).max(100).nullish(),
-  lastNotificationAt: IsoDateTime.nullish(),
-  lastSelfTestAt: IsoDateTime.nullish(),
-  lastSyncAt: IsoDateTime.nullish(),
-});
-export type AndroidHealthInput = z.infer<typeof AndroidHealthInput>;
-
-export const AndroidDeviceHealth = z.object({
-  installationId: z.string(),
-  accessGranted: z.boolean(),
-  listenerConnected: z.boolean(),
-  unsupported: z.boolean(),
-  brand: z.string().nullable(),
-  sdkInt: z.number().int().nullable(),
-  lastNotificationAt: IsoDateTime.nullable(),
-  lastSelfTestAt: IsoDateTime.nullable(),
-  lastSyncAt: IsoDateTime.nullable(),
-  reportedAt: IsoDateTime,
-});
-export type AndroidDeviceHealth = z.infer<typeof AndroidDeviceHealth>;
-
-/** GET /v1/capture/android/status */
-export const AndroidCaptureStatus = z.object({
-  consent: CaptureConsentView.nullable(),
-  devices: z.array(AndroidDeviceHealth),
-  /** Latest candidate captured from a notification ("terakhir tertangkap"). */
-  lastCapturedAt: IsoDateTime.nullable(),
-  /** Consent given and the latest device report says access is revoked or the listener is not bound. */
-  needsAttention: z.boolean(),
-});
-export type AndroidCaptureStatus = z.infer<typeof AndroidCaptureStatus>;
+/** GET /v1/capture/consents: active (not withdrawn) capture consents. */
+export const CaptureConsentList = z.object({ items: z.array(CaptureConsentView) });
+export type CaptureConsentList = z.infer<typeof CaptureConsentList>;
 
 // ---------------------------------------------------------------------------
 // E-statement import (CSV and PDF)

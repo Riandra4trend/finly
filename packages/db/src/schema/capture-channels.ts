@@ -3,7 +3,7 @@
 // resolutions. The shared capture tables (sources, inbound addresses,
 // forwarding setups, import jobs, channel states) live in capture.ts.
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, minor, pk, ts, updatedAt } from './_columns.ts';
 import { inboundAddresses } from './capture.ts';
 import { users } from './identity.ts';
@@ -123,28 +123,4 @@ export const balanceCheckResolutions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('balance_check_resolutions_subject_key').on(t.userId, t.subjectId)],
-);
-
-/** Android listener health reported by the device (one row per user and installation). */
-export const androidCaptureDevices = pgTable(
-  'android_capture_devices',
-  {
-    id: pk(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id),
-    installationId: text('installation_id').notNull(),
-    accessGranted: boolean('access_granted').notNull().default(false),
-    listenerConnected: boolean('listener_connected').notNull().default(false),
-    /** Low-RAM device on Android 10 or lower: the listener cannot be bound (fact android-10-nls-lowram-rebind). */
-    unsupported: boolean('unsupported').notNull().default(false),
-    brand: text('brand'),
-    sdkInt: integer('sdk_int'),
-    lastNotificationAt: ts('last_notification_at'),
-    lastSelfTestAt: ts('last_self_test_at'),
-    lastSyncAt: ts('last_sync_at'),
-    reportedAt: ts('reported_at').notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [uniqueIndex('android_capture_devices_key').on(t.userId, t.installationId)],
 );
