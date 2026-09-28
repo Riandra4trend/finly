@@ -8,7 +8,12 @@ export const pk = () =>
     .primaryKey()
     .$defaultFn(() => newId());
 
-export const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+/** Set in application code with millisecond precision so keyset cursors round-trip exactly. */
+export const createdAt = () =>
+  timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$defaultFn(() => new Date());
 
 export const updatedAt = () =>
   timestamp('updated_at', { withTimezone: true })

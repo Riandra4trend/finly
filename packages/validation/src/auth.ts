@@ -75,6 +75,19 @@ export type RefreshInput = z.infer<typeof RefreshInput>;
 export const RefreshResult = z.object({ accessToken: z.string(), refreshToken: z.string() });
 export type RefreshResult = z.infer<typeof RefreshResult>;
 
+/**
+ * How one user appears to another (friends, circle members, bill participants).
+ * Never includes phone numbers, emails or balances.
+ */
+export const PublicProfile = z.object({
+  id: Id,
+  displayName: z.string(),
+  username: z.string().nullable(),
+  /** Signed, expiring avatar URL. */
+  avatarUrl: z.string().nullable(),
+});
+export type PublicProfile = z.infer<typeof PublicProfile>;
+
 /** GET /v1/me: AuthUser plus contact fields of the signed-in user only. */
 export const MeResponse = AuthUser.extend({
   phone: z.string().nullable(),
