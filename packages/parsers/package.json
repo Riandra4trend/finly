@@ -1,0 +1,24 @@
+{
+  "name": "@finly/parsers",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Capture parsing (F1): declarative parser templates, Indonesian normalizers, heuristic extractor and dedupe fingerprints. Pure TypeScript for the phone and the server",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=2"
+  },
+  "dependencies": {
+    "@finly/domain": "workspace:*",
+    "@finly/validation": "workspace:*",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@finly/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
