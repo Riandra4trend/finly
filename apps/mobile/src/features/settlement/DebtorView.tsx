@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 
+import { useSecureScreen } from '@/features/identity/useSecureScreen';
 import { StepUpCancelled, useStepUp } from '@/features/identity/useStepUp';
 import { pmApi } from '@/features/payment-methods/api';
 import { kindIcon, methodTitle, Notice } from '@/features/payment-methods/components';
@@ -46,6 +47,7 @@ function MethodCard({
   const { spacing } = useTheme();
   const { withStepUp } = useStepUp();
   const [revealed, setRevealed] = useState<RevealedPaymentMethod | null>(null);
+  useSecureScreen(revealed !== null);
   const [busy, setBusy] = useState(false);
 
   const reveal = async () => {
