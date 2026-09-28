@@ -5,4 +5,5 @@ import type { SeedStep } from '../core/module.ts';
 export const seedSteps: SeedStep[] = [
   (await import('./core.ts')).default,
   (await import('./social.ts')).default,
+  (await import('./money.ts')).default,
 ];
