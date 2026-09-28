@@ -15,6 +15,7 @@ import { demoMail } from './fixtures.ts';
 import { setIngestForTest } from './ingest.ts';
 import { resetServerRegistryCache } from './registry.ts';
 import { setChannelSettingsForTest } from './settings.ts';
+import { ensureDemoSources } from '../captures/lib.ts';
 
 const SECRET = 'test-inbound-secret-0123456789';
 
@@ -60,6 +61,7 @@ describe('inbound email: sender allowlist and verification', () => {
       calls.push({ userId, inputs, verified: options.verified, autoConfirm: options.autoConfirm });
       return inputs.map((c) => ({ clientId: c.clientId, candidateId: c.clientId, status: 'created' as const, dedupeGroupId: null }));
     });
+    await ensureDemoSources(t.database.db);
     resetServerRegistryCache();
     andi = await t.createUser({ displayName: 'Andi' });
     const res = await t.app.inject({ method: 'GET', url: '/v1/capture/email', headers: andi.headers });

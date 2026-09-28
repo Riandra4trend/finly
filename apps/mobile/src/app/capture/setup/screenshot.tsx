@@ -11,10 +11,10 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useCaptureChannels } from '@/features/capture/api';
-import { prepareCapture, submitCandidates, useCaptureRegistry, type Prepared } from '@/features/capture/pipeline';
+import { prepareCapture, quickFillCandidate, submitCandidates, useCaptureRegistry, type Prepared } from '@/features/capture/pipeline';
 import { Chip } from '@/features/money/components/Visuals';
 import { imageForm } from '@/features/payment-methods/api';
-import { api, newIdempotencyKey } from '@/lib/api';
+import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
 import { Amount, AmountInput, Badge, Button, Card, Screen, SegmentedControl, Text, TextField, toast, useTheme } from '@/ui';
@@ -83,20 +83,7 @@ export default function ScreenshotCaptureScreen() {
 
   const quickCandidate = (): CaptureCandidateInputRaw | null => {
     if (!amount || amount <= 0) return null;
-    return {
-      clientId: newIdempotencyKey(),
-      channel,
-      sourceCode,
-      receivedAt: new Date().toISOString(),
-      direction,
-      amountMinor: amount,
-      currency: 'IDR',
-      merchant: description.trim() || null,
-      confidence: { amount: 1, direction: 1 },
-      parserId: 'quick_fill',
-      parserVersion: '1',
-      rawText: text.slice(0, 4000),
-    };
+    return { ...quickFillCandidate({ text, channel, sourceCode }, { amountMinor: amount, direction }, sourceCode), merchant: description.trim() || null };
   };
 
   const send = async () => {
