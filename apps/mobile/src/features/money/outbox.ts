@@ -14,7 +14,7 @@ import { ApiError, api, NetworkError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { t } from '@/lib/i18n';
 import { storage } from '@/lib/storage';
-import { useAuthStore } from '@/stores/auth';
+import { currentUserId, useAuthStore } from '@/stores/auth';
 import { toast } from '@/ui';
 
 import { invalidateMoney } from './api';
@@ -23,6 +23,8 @@ export interface OutboxItem {
   /** The transaction's client id. */
   id: string;
   idempotencyKey: string;
+  /** The signed-in user who queued it; other users never send it. */
+  userId: string | null;
   body: TransactionCreateInput;
   createdAt: string;
   attempts: number;
@@ -70,7 +72,7 @@ export async function enqueueTransaction(body: TransactionCreateInput, idempoten
   await load();
   const current = useOutbox.getState().items;
   if (current.some((i) => i.id === body.id)) return;
-  const item: OutboxItem = { id: body.id, idempotencyKey, body, createdAt: new Date().toISOString(), attempts: 0 };
+  const item: OutboxItem = { id: body.id, idempotencyKey, userId: currentUserId(), body, createdAt: new Date().toISOString(), attempts: 0 };
   const items = [...current, item].slice(-MAX_ITEMS);
   useOutbox.setState({ items });
   await storage.setJson(itemKey(item.id), item);
@@ -86,7 +88,13 @@ export async function flushOutbox(): Promise<void> {
   useOutbox.setState({ flushing: true });
   let sent = 0;
   try {
+    const me = currentUserId();
     for (const item of [...useOutbox.getState().items]) {
+      if (item.userId !== me) {
+        // Queued by another account on this device: never send it as this user.
+        await remove(item.id);
+        continue;
+      }
       try {
         await api.post('/v1/transactions', item.body, { idempotencyKey: item.idempotencyKey });
         await remove(item.id);

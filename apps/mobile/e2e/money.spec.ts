@@ -41,7 +41,7 @@ test('record, find, recategorize, delete with undo, and transfer', async ({ page
   await page.getByTestId('tx-category-kopi_jajan').click();
   await page.getByTestId('tx-merchant').fill(merchant);
   await page.getByTestId('tx-save').click();
-  await expect(page.getByTestId('toast')).toContainText('Transaksi tersimpan');
+  await expect(page.getByTestId('toast').filter({ hasText: 'Transaksi tersimpan' })).toBeVisible();
 
   // Find it in Transaksi by search; open the detail with its provenance.
   await page.getByTestId('tab-transaksi').click();
@@ -67,7 +67,7 @@ test('record, find, recategorize, delete with undo, and transfer', async ({ page
 
   // Delete, then undo within 5 seconds: the transaction stays.
   await page.getByTestId('tx-detail-delete').click();
-  await expect(page.getByTestId('toast')).toContainText('Transaksi dihapus');
+  await expect(page.getByTestId('toast').filter({ hasText: 'Transaksi dihapus' })).toBeVisible();
   await page.getByText('Urungkan').click();
   await expect(page.getByRole('button', { name: new RegExp(merchant) })).toBeVisible();
   await page.waitForTimeout(6_000);
@@ -96,7 +96,7 @@ test('record, find, recategorize, delete with undo, and transfer', async ({ page
   await page.getByTestId('tx-to-account').click();
   await page.getByTestId('account-option-DANA').click();
   await page.getByTestId('tx-save').click();
-  await expect(page.getByTestId('toast')).toContainText('Transaksi tersimpan');
+  await expect(page.getByTestId('toast').filter({ hasText: 'Transaksi tersimpan' })).toBeVisible();
   await page.getByTestId('tab-beranda').click();
   await expect(page.getByTestId('home-month-spend')).toHaveText(spendBefore);
 });
@@ -121,7 +121,7 @@ test('add an account, update saldo, and browse categories', async ({ page }) => 
   await page.getByTestId('account-update-balance').click();
   await page.getByTestId('adjust-amount-field').fill('120rb');
   await page.getByTestId('adjust-save').click();
-  await expect(page.getByTestId('toast')).toContainText('Saldo disesuaikan');
+  await expect(page.getByTestId('toast').filter({ hasText: 'Saldo disesuaikan' })).toBeVisible();
   await expect(page.getByTestId('account-balance')).toHaveText('Rp 120.000');
 
   // Categories: the default Indonesian set, system categories hidden.

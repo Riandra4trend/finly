@@ -16,6 +16,7 @@ import { usePendingDeletes } from '@/features/money/deletion';
 import { moneyErrorMessage } from '@/features/money/errors';
 import { normalizeTag } from '@/features/money/format';
 import { useOutbox, useOutboxSync } from '@/features/money/outbox';
+import { useAuthStore } from '@/stores/auth';
 import { Amount, Badge, Button, EmptyState, ErrorState, Icon, IconButton, LoadingState, Screen, Sheet, Text, TextField, toast, useTheme } from '@/ui';
 
 export default function TransaksiScreen() {
@@ -38,7 +39,9 @@ export default function TransaksiScreen() {
 
   const query = useTransactions(filters);
   const hidden = usePendingDeletes((s) => s.ids);
-  const outbox = useOutbox((s) => s.items);
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const queued = useOutbox((s) => s.items);
+  const outbox = queued.filter((item) => item.userId === userId);
   const [showFilters, setShowFilters] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [selecting, setSelecting] = useState(false);

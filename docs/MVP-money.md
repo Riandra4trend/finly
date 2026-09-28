@@ -45,3 +45,9 @@ Every change emits `invalidate` with keys `[['transactions'], ['accounts'], ['mo
 - Recurring toggle ("Berulang", F15) and quick actions from the app icon: outside P1 to P5.
 - Swipe actions and keyboard navigation in the list: long-press multi-select covers bulk edit in the MVP.
 - Native date picker: a sheet with day stepper and hour/minute fields works on every platform without a native module.
+
+## Notes for other streams
+
+- **Bills from a transaction.** `/bills/new?fromTransaction=<id>` gets the entry id of a posted expense. When that bill is published, the payer's bill posting already credits the paying account, so the bills stream should reverse the original expense in the same database transaction (`reverseEntry(tx, userId, entryId)` from `core/ledger.ts`) to avoid counting the payment twice.
+- **predictCategory inside a transaction.** `predictCategory(input, executor = db)`: pass your `tx` as the second argument when calling it inside `db.transaction(...)` (PGlite has one connection). Set `isPersonTransfer: true` for transfers to people so the global merchant directory is skipped.
+- **Captured postings.** Entries posted by capture-core with `expenseEntry`/`incomeEntry`/`transferEntry` appear in Transaksi as editable transactions; set the entry's `categoryId` annotation for transfers to `transfer_antar_akun` as the money stream does, and add a `capture_links` row so the detail shows "Dari notifikasi BCA, 28 Sep 19:42".
