@@ -28,7 +28,9 @@ export function normalizeEwalletId(input: string): string | null {
   const trimmed = input.trim();
   const phone = normalizePhone(trimmed);
   if (phone?.startsWith('+62')) return '0' + phone.slice(3);
-  if (/^[A-Za-z0-9._-]{3,40}$/.test(trimmed) && !/^\+?\d/.test(trimmed)) return trimmed;
+  // Looks like an Indonesian phone number but is not a valid one.
+  if (/^(\+62|62|0|8)\d*$/.test(trimmed.replace(/[\s-]/g, ''))) return null;
+  if (/^[A-Za-z0-9._-]{3,40}$/.test(trimmed)) return trimmed;
   return null;
 }
 
