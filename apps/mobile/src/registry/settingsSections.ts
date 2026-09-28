@@ -17,4 +17,6 @@ export const settingsSections: SettingsSection[] = [
   { id: 'shell.preferences', order: 90, Component: lazy(() => import('@/features/shell/PreferencesSection')) },
   { id: 'social.friends', order: 40, Component: lazy(() => import('@/features/social/SettingsSection')) },
   { id: 'money.settings', order: 20, Component: lazy(() => import('@/features/money/SettingsSection')) },
+  { id: 'identity.profile', order: 10, Component: lazy(() => import('@/features/identity/ProfileSettingsSection')) },
+  { id: 'identity.security', order: 11, Component: lazy(() => import('@/features/identity/SecuritySettingsSection')) },
 ];

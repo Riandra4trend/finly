@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { formatIdPhone } from '@/features/auth/destination';
 import { completeSignIn, useOtpFlow } from '@/features/auth/session';
+import { identityApi } from '@/features/identity/api';
 import { auth } from '@/lib/api';
 import { getDeviceInfo } from '@/lib/device';
 import { errorMessage } from '@/lib/errors';
@@ -17,6 +18,7 @@ function secondsUntil(iso: string | undefined, now: number): number {
 
 export default function VerifyScreen() {
   const { t } = useT('auth');
+  const { t: tIdentity } = useT('identity');
   const { spacing } = useTheme();
   const { channel, destination, challenge, start } = useOtpFlow();
   const [code, setCode] = useState('');
@@ -44,7 +46,7 @@ export default function VerifyScreen() {
       await completeSignIn(session);
       // The auth gate moves on to /onboarding or Beranda.
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e, tIdentity));
       setCode('');
     } finally {
       setBusy(false);
@@ -54,12 +56,12 @@ export default function VerifyScreen() {
   const resend = async () => {
     setResending(true);
     try {
-      start(channel, destination, await auth.requestOtp({ channel, destination }));
+      start(channel, destination, await identityApi.requestOtp({ channel, destination }));
       setCode('');
       setError(null);
       toast.success(t('otp.resent'));
     } catch (e) {
-      toast.error(errorMessage(e));
+      toast.error(errorMessage(e, tIdentity));
     } finally {
       setResending(false);
     }
