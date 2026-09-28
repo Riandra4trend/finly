@@ -2,7 +2,7 @@
 // follow the auth status (socket connection, query cache).
 import type { AuthSession, OtpChannel, OtpRequestResult } from '@finly/api-client';
 import { ApiError } from '@finly/api-client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 
 import { auth } from '@/lib/api';
@@ -73,11 +73,18 @@ export async function signOut(): Promise<void> {
 /** Mount once (root layout): keeps the socket and cache in step with auth. */
 export function useSessionEffects(): void {
   const status = useAuthStore((s) => s.status);
+  const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (status === 'signedIn') connectSocket();
+    if (status === 'signedIn') {
+      wasSignedIn.current = true;
+      connectSocket();
+    }
     if (status === 'signedOut') {
       disconnectSocket();
-      queryClient.clear();
+      // Only after a real sign-out: clearing at the first signed-out render
+      // orphans queries public pages (/i/<token>, /g/<token>) just started.
+      if (wasSignedIn.current) queryClient.clear();
+      wasSignedIn.current = false;
     }
   }, [status]);
 }

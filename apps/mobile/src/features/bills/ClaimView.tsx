@@ -66,7 +66,8 @@ export function ClaimView({ bill }: { bill: BillDetail }) {
           <Pressable
             key={item.id}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: mine, busy: pending.has(item.id) }}
+            aria-checked={mine}
+            aria-busy={pending.has(item.id)}
             accessibilityLabel={`${item.name}, ${mine ? t('claim.mine') : ''}`}
             onPress={() => void toggle(item.id, !mine)}
             testID={`bill-claim-item-${index}`}

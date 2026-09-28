@@ -110,7 +110,9 @@ function MarkPaidForm({ ob }: { ob: ObligationDetail }) {
       );
       applyDetail(queryClient, detail);
       toast.success(t('paid.submitted'));
-      router.replace(`/settle/${ob.id}`);
+      // Back to the settle screen underneath (a replace would stack a second one).
+      if (router.canGoBack()) router.back();
+      else router.replace(`/settle/${ob.id}`);
     } catch (e) {
       if (isApiError(e)) setIdempotencyKey(newIdempotencyKey());
       toast.error(errorMessage(e, t));
