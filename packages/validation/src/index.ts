@@ -6,4 +6,5 @@ export * from './captures.ts';
 export * from './circles.ts';
 export * from './ocr.ts';
 export * from './notifications.ts';
+export * from './social.ts';
 export { z } from 'zod';

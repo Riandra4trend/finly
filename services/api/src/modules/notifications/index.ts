@@ -1,13 +1,18 @@
-// Notification center basics (F17 subset): list, unread count, mark read, preferences.
-import { notificationPreferences, notifications } from '@finly/db';
-import { IdParams, NotificationList, PageQuery } from '@finly/validation';
-import { and, count, desc, eq, isNull, lt, or } from 'drizzle-orm';
+// Notification center basics (F17 subset): list, unread count, mark read,
+// preferences, and push-token registration for the current device (Expo push
+// is sent only when EXPO_PUSH_ENABLED=true; in-app rows and the socket always work).
+import { devices, notificationPreferences, notifications } from '@finly/db';
+import { IdParams, NotificationList, PageQuery, PushTokenInput } from '@finly/validation';
+import { and, count, desc, eq, isNull, lt, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { authOf, requireAuth } from '../../core/auth.ts';
+import { config } from '../../core/context.ts';
 import { db } from '../../core/db.ts';
 import { errors } from '../../core/errors.ts';
 import { defineModule } from '../../core/module.ts';
+import { setPushProvider } from '../../core/notify.ts';
 import { decodeCursor, encodeCursor } from '../../core/pagination.ts';
+import { expoPushProvider } from './expo-push.ts';
 
 const Ok = z.object({ ok: z.literal(true) });
 const Preference = z.object({ category: z.string().min(1).max(40), inApp: z.boolean(), push: z.boolean() });
@@ -15,6 +20,38 @@ const Preference = z.object({ category: z.string().min(1).max(40), inApp: z.bool
 export default defineModule({
   name: 'notifications',
   routes(app) {
+    if (config().EXPO_PUSH_ENABLED) setPushProvider(expoPushProvider);
+
+    app.get('/v1/notifications/unread-count', { preHandler: requireAuth, schema: { response: { 200: z.object({ unreadCount: z.number().int() }) } } }, async (request) => {
+      const [unread] = await db
+        .select({ n: count() })
+        .from(notifications)
+        .where(and(eq(notifications.userId, authOf(request).userId), isNull(notifications.readAt)));
+      return { unreadCount: unread?.n ?? 0 };
+    });
+
+    // Push token of the device behind this session. A token moves with the device:
+    // it is cleared from any other device row that still holds it.
+    app.put('/v1/notifications/push-token', { preHandler: requireAuth, schema: { body: PushTokenInput, response: { 200: Ok } } }, async (request) => {
+      const { userId, deviceId } = authOf(request);
+      if (!deviceId) throw errors.badRequest('device_required');
+      const { token } = request.body;
+      await db.transaction(async (tx) => {
+        await tx.update(devices).set({ pushToken: null }).where(and(eq(devices.pushToken, token), ne(devices.id, deviceId)));
+        await tx
+          .update(devices)
+          .set({ pushToken: token, lastSeenAt: new Date() })
+          .where(and(eq(devices.id, deviceId), eq(devices.userId, userId)));
+      });
+      return { ok: true as const };
+    });
+
+    app.delete('/v1/notifications/push-token', { preHandler: requireAuth, schema: { response: { 200: Ok } } }, async (request) => {
+      const { userId, deviceId } = authOf(request);
+      if (deviceId) await db.update(devices).set({ pushToken: null }).where(and(eq(devices.id, deviceId), eq(devices.userId, userId)));
+      return { ok: true as const };
+    });
+
     app.get('/v1/notifications', { preHandler: requireAuth, schema: { querystring: PageQuery, response: { 200: NotificationList } } }, async (request) => {
       const { userId } = authOf(request);
       const { cursor, limit } = request.query;
