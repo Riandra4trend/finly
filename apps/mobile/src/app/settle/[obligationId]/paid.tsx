@@ -7,14 +7,14 @@ import type { ObligationDetail, SettlementMethod } from '@finly/validation';
 import { useT } from '@finly/i18n/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { pickAndUpload } from '@/features/payment-methods/api';
 import { Chips, Notice } from '@/features/payment-methods/components';
 import { applyDetail, settleApi, useObligation } from '@/features/settlement/api';
 import { formatWhen } from '@/features/settlement/parts';
-import { newIdempotencyKey } from '@/lib/api';
+import { isApiError, newIdempotencyKey } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/money';
 import { useAuthStore } from '@/stores/auth';
@@ -40,7 +40,8 @@ function MarkPaidForm({ ob }: { ob: ObligationDetail }) {
   const { spacing } = useTheme();
   const queryClient = useQueryClient();
   const timezone = useAuthStore((s) => s.user?.timezone ?? 'Asia/Jakarta');
-  const idempotencyKey = useMemo(() => newIdempotencyKey(), []);
+  // One key per attempt: reused after a network failure, renewed after an API error (the API replays stored 4xx answers).
+  const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
   const [method, setMethod] = useState<SettlementMethod>(defaultMethod(ob));
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(ob.methods[0]?.id ?? null);
   const [sourceAccountId, setSourceAccountId] = useState<string | null>(
@@ -111,6 +112,7 @@ function MarkPaidForm({ ob }: { ob: ObligationDetail }) {
       toast.success(t('paid.submitted'));
       router.replace(`/settle/${ob.id}`);
     } catch (e) {
+      if (isApiError(e)) setIdempotencyKey(newIdempotencyKey());
       toast.error(errorMessage(e, t));
     } finally {
       setSaving(false);
