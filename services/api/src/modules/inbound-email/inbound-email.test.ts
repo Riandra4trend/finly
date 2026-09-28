@@ -34,7 +34,7 @@ const DNS: Record<string, string> = {
 };
 
 async function sign(raw: string, domain: string, privateKey: string): Promise<string> {
-  const result = await dkimSign(raw, { signatureData: [{ signingDomain: domain, selector: 'sel', privateKey }] });
+  const result = await dkimSign(raw, { signingDomain: domain, selector: 'sel', privateKey });
   expect(result.errors).toEqual([]);
   return result.signatures + raw;
 }
