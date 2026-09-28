@@ -27,6 +27,7 @@ import { errors } from '../../core/errors.ts';
 import { findCategory } from '../../core/ledger.ts';
 import { notify } from '../../core/notify.ts';
 import { emitToBill } from '../../core/realtime.ts';
+import { sealGuestPhone } from '../guests/phone.ts';
 import { loadBillGraph, splitOfGraph, type BillRow } from './graph.ts';
 import { billsFromEntry, PAYING_SUBTYPES } from './queries.ts';
 
@@ -286,7 +287,7 @@ export async function saveDraft(userId: string, billId: string, input: BillDraft
         position,
         userId: p.userId ?? null,
         guestName: p.userId ? null : (p.guestName ?? null),
-        guestPhone: p.userId ? null : (p.guestPhone ?? null),
+        guestPhone: p.userId ? null : sealGuestPhone(p.guestPhone),
         weight: p.weight,
         customAmountMinor: p.customAmountMinor ?? null,
         percentageBps: p.percentageBps ?? null,
