@@ -92,7 +92,7 @@ test.describe('social journeys', () => {
     await expect(citra.getByTestId('circle-activity')).toContainText('membuat circle ini');
     await citra.getByTestId('circle-tab-social.settings').click();
     await citra.getByTestId('circle-settings-simplify').click();
-    await expect(citra.getByTestId('toast')).toContainText('Tersimpan');
+    await expect(citra.getByTestId('toast').filter({ hasText: 'Tersimpan' })).toBeVisible();
 
     // Invite link with a QR code.
     await citra.getByTestId('circle-invite').click();
@@ -120,7 +120,7 @@ test.describe('social journeys', () => {
     await dewi.getByTestId('add-find').click();
     await expect(dewi.getByTestId('add-result')).toBeVisible();
     await dewi.getByTestId('add-send').click();
-    await expect(dewi.getByTestId('toast')).toContainText('Permintaan pertemanan terkirim');
+    await expect(dewi.getByTestId('toast').filter({ hasText: 'Permintaan pertemanan terkirim' })).toBeVisible();
 
     // Citra sees the request in the notification center and accepts it.
     await citra.goto('/notifications');
