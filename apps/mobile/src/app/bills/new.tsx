@@ -37,8 +37,12 @@ export default function NewBillScreen() {
 
   const { mutate } = create;
   const fromTransaction = params.fromTransaction;
+  const started = useRef(false);
   useEffect(() => {
-    if (fromTransaction) mutate('edit');
+    // Once per visit, also when effects run twice in development.
+    if (!fromTransaction || started.current) return;
+    started.current = true;
+    mutate('edit');
   }, [fromTransaction, mutate]);
 
   if (fromTransaction) {
