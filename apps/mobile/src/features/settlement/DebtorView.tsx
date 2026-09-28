@@ -123,7 +123,7 @@ export function DebtorView({ ob }: { ob: ObligationDetail }) {
   const { t, locale } = useT('settlement');
   const { spacing } = useTheme();
   const queryClient = useQueryClient();
-  const [qris, setQris] = useState<{ url: string; title: string } | null>(null);
+  const [qris, setQris] = useState<{ url: string; title: string; isReceipt?: boolean } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [disputeOpen, setDisputeOpen] = useState(false);
@@ -280,12 +280,12 @@ export function DebtorView({ ob }: { ob: ObligationDetail }) {
       {ob.bill ? (
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button label={t('settle.openBill')} variant="ghost" size="sm" onPress={() => router.push(`/bills/${ob.bill?.id ?? ''}`)} testID="settle-open-bill" />
-          {ob.bill.receiptUrl ? <Button label={t('settle.receipt')} variant="ghost" size="sm" onPress={() => setQris({ url: ob.bill?.receiptUrl ?? '', title: ob.bill?.title ?? '' })} /> : null}
+          {ob.bill.receiptUrl ? <Button label={t('settle.receipt')} variant="ghost" size="sm" onPress={() => setQris({ url: ob.bill?.receiptUrl ?? '', title: ob.bill?.title ?? '', isReceipt: true })} /> : null}
         </View>
       ) : null}
       <History ob={ob} />
 
-      <QrisViewer url={qris?.url ?? null} title={qris?.title ?? ''} hint={qris ? t('settle.qrisHint', { amount: formatMoney(ob.amountMinor, ob.currency) }) : undefined} onClose={() => setQris(null)} />
+      <QrisViewer url={qris?.url ?? null} title={qris?.title ?? ''} hint={qris && !qris.isReceipt ? t('settle.qrisHint', { amount: formatMoney(ob.amountMinor, ob.currency) }) : undefined} onClose={() => setQris(null)} />
 
       <Sheet visible={guideOpen} onClose={closeGuide} title={t('settle.guideTitle')} testID="settle-guide" footer={<Button label={t('settle.guideOk')} onPress={closeGuide} fullWidth testID="settle-guide-ok" />}>
         <View style={{ gap: spacing.md }}>
