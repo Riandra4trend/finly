@@ -103,7 +103,8 @@ test.describe('bills against the real API', () => {
     await expect(page.getByTestId('bill-my-breakdown-total')).toHaveText('Rp 30.000');
 
     // Self-claim draft.
-    await page.getByTestId('tab-patungan').click();
+    await page.getByTestId('screen-back').click();
+    await expect(page.getByTestId('patungan-screen')).toBeVisible();
     await page.getByTestId('patungan-view-draft').click();
     await page.getByText('Pizza DEMO').first().click();
     await expect(page.getByTestId('bill-claim-screen')).toBeVisible();

@@ -11,6 +11,7 @@
 // 4. Dewi (not a member) gets "not found" for Budi's obligation.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
+import { tapPin } from './identityFlows';
 import { API_URL, useRealApi } from './mockApi';
 
 const ANDI = { phone: '081100000001' };
@@ -64,8 +65,8 @@ async function apiCall<T = Record<string, unknown>>(page: Page, token: string, m
 /** Enters the PIN when the step-up prompt appears. */
 async function enterPin(page: Page) {
   await expect(page.getByTestId('step-up-sheet')).toBeVisible();
-  await page.getByTestId('step-up-pin').fill(PIN);
-  await page.getByTestId('step-up-submit').click();
+  await tapPin(page, 'step-up-pin', PIN);
+  await expect(page.getByTestId('step-up-sheet')).toBeHidden();
 }
 
 interface Party {
