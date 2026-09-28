@@ -188,7 +188,8 @@ async function ingestOne(userId: string, p: Prepared, settlement: SettlementMatc
         .set({
           txType: 'transfer',
           pairCandidateId: candidateId,
-          transferAccountId: e.ledgerAccountId,
+          // Keep the partner's own guess when this side has no account yet (undefined = unchanged).
+          transferAccountId: e.ledgerAccountId ?? undefined,
           categoryId: null,
           suggestion: { type: 'own_transfer', pairCandidateId: candidateId, confidence: 0.85 },
         })

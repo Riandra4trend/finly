@@ -321,7 +321,8 @@ export async function enrich(tx: DbOrTx, c: EnrichInput, source: SourceRow | nul
   const pair = await findTransferPair(tx, c, mapped.accountId);
   if (pair) {
     txType = 'transfer';
-    transferAccountId = pair.ledgerAccountId;
+    // The partner's account, else what the text names (for example the e-wallet of a top-up).
+    transferAccountId = pair.ledgerAccountId ?? (await ownTransferGuess(tx, c, mapped.accountId, accounts))?.accountId ?? null;
     pairCandidateId = pair.id;
     suggestion = { type: 'own_transfer', pairCandidateId: pair.id, confidence: 0.85 };
   } else {
