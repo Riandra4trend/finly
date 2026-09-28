@@ -64,8 +64,8 @@ Every change sends `invalidate` with `['review']`, `['captures']` (plus `['trans
 
 ## Tests and verification
 
-- `pnpm --filter @finly/parsers test`: normalizers, DEMO templates on DEMO fixtures, heuristic, allowlist, dedupe (61).
-- `pnpm --filter @finly/api exec vitest run --maxWorkers=2 src/modules/captures/capture.test.ts`: notification + email = one entry; auto-confirm + later email = one entry; unverified email never auto-confirmed; a top-up pair and a lone top-up are transfers, never spending; replay, allowlist, paused channel, authorization; confirm, learn, undo, re-confirm; balanced entries (10).
+- `pnpm --filter @finly/parsers test`: normalizers, DEMO templates on DEMO fixtures, heuristic incl. fee-only notifications, allowlist, dedupe (62).
+- `pnpm --filter @finly/api exec vitest run --maxWorkers=2 src/modules/captures/capture.test.ts`: notification + email = one entry; auto-confirm + later email = one entry; unverified email never auto-confirmed; a top-up pair and a lone top-up are transfers, never spending; replay, allowlist, paused channel, authorization; confirm, learn, undo, re-confirm; a top-up pair without mappings; balanced entries (11).
 - Playwright (real API): `E2E_REAL_API=1 EXPO_PUBLIC_API_URL=http://localhost:4000 pnpm --filter @finly/mobile e2e capture-core`.
 - Manual: the dev screen "Simulasikan notifikasi" (`/capture/simulate`, Akun → Pencatatan otomatis) runs any text through the phone pipeline; DEMO samples fill Bank DEMO and Dompet DEMO texts with the current time.
 
