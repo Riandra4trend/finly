@@ -12,6 +12,7 @@ import { StepUpCancelled, useStepUp } from '@/features/identity/useStepUp';
 import { invalidatePaymentMethods, pmApi, pmKeys, usePaymentMethod, useSettlementRealtime } from '@/features/payment-methods/api';
 import { InfoRow, kindIcon, methodTitle } from '@/features/payment-methods/components';
 import { QrisViewer } from '@/features/payment-methods/QrisViewer';
+import { ShareDetailsSheet } from '@/features/payment-methods/ShareDetailsSheet';
 import { errorMessage } from '@/lib/errors';
 import { Badge, Button, Card, confirm, Divider, Icon, ListItem, QueryState, Screen, SectionHeader, SwitchRow, Text, toast, useTheme } from '@/ui';
 
@@ -25,6 +26,7 @@ export default function PaymentMethodDetailScreen() {
   const [revealed, setRevealed] = useState<RevealedPaymentMethod | null>(null);
   const [qrisUrl, setQrisUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   useSettlementRealtime();
 
   const reveal = async () => {
@@ -151,11 +153,15 @@ export default function PaymentMethodDetailScreen() {
                     </Card>
                   </>
                 ) : null}
+                {m.kind !== 'qris_image' ? (
+                  <Button label={t('share.button')} icon="share-outline" variant="secondary" onPress={() => setShareOpen(true)} testID="payment-method-share" />
+                ) : null}
                 <Button label={t('detail.edit')} icon="create-outline" variant="secondary" onPress={() => router.push(`/payment-methods/${m.id}/edit`)} testID="payment-method-edit" />
                 <Button label={t('detail.archive')} icon="archive-outline" variant="danger" onPress={() => void archive()} testID="payment-method-archive" />
               </>
             ) : null}
             <QrisViewer url={qrisUrl} title={methodTitle(m)} onClose={() => setQrisUrl(null)} />
+            <ShareDetailsSheet visible={shareOpen} onClose={() => setShareOpen(false)} />
           </View>
         )}
       </QueryState>

@@ -256,6 +256,16 @@
     "confirm": "Konfirmasi",
     "open": "Lihat"
   },
+  "share": {
+    "button": "Bagikan info rekening",
+    "title": "Bagikan info rekening",
+    "hint": "Kirim rekeningmu sendiri, misalnya lewat WhatsApp. Kamu akan diminta PIN.",
+    "empty": "Belum ada rekening bank atau e-wallet. Tambahkan dulu di Akun.",
+    "submit": "Bagikan",
+    "copied": "Info rekening disalin",
+    "message": "Transfer ke {{provider}} {{number}} a.n. {{holder}}",
+    "intro": "Halo {{name}}, bagianmu untuk \"{{title}}\" {{amount}}."
+  },
   "errors": {
     "step_up_required": "Masukkan PIN untuk melanjutkan.",
     "invalid_account_number": "Nomor rekening harus berupa angka (5 sampai 20 digit).",

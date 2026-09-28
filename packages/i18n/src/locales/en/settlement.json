@@ -256,6 +256,16 @@
     "confirm": "Confirm",
     "open": "View"
   },
+  "share": {
+    "button": "Share account details",
+    "title": "Share account details",
+    "hint": "Send your own account details, for example on WhatsApp. You will be asked for your PIN.",
+    "empty": "No bank account or e-wallet yet. Add one in Account first.",
+    "submit": "Share",
+    "copied": "Account details copied",
+    "message": "Transfer to {{provider}} {{number}}, name: {{holder}}",
+    "intro": "Hi {{name}}, your share of \"{{title}}\" is {{amount}}."
+  },
   "errors": {
     "step_up_required": "Enter your PIN to continue.",
     "invalid_account_number": "The account number must be digits (5 to 20).",

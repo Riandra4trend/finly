@@ -10,6 +10,7 @@ import { View } from 'react-native';
 
 import { methodTitle, Notice } from '@/features/payment-methods/components';
 import { QrisViewer } from '@/features/payment-methods/QrisViewer';
+import { ShareDetailsSheet } from '@/features/payment-methods/ShareDetailsSheet';
 import { isApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/money';
@@ -27,6 +28,7 @@ export function CreditorView({ ob }: { ob: ObligationDetail }) {
   const [receive, setReceive] = useState<Receive | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [proof, setProof] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const name = ob.debtor.displayName;
   const amount = formatMoney(ob.amountMinor, ob.currency);
   const marked = [...ob.settlements].reverse().find((s) => s.status === 'marked');
@@ -74,6 +76,8 @@ export function CreditorView({ ob }: { ob: ObligationDetail }) {
   };
 
   const match = ob.matchSuggestion;
+  // Guests and bills outside a circle never see my methods: I can send my details myself.
+  const canShareDetails = (ob.status === 'open' || ob.status === 'disputed') && (ob.debtor.isGuest || !ob.bill?.circleId || ob.methods.length === 0);
   const openDisputes = ob.disputes.filter((d) => d.status === 'open');
 
   return (
@@ -154,6 +158,7 @@ export function CreditorView({ ob }: { ob: ObligationDetail }) {
           </View>
         )
       ) : null}
+      {canShareDetails ? <Button label={t('share.button')} icon="share-outline" variant="secondary" onPress={() => setShareOpen(true)} testID="settle-share-details" /> : null}
       {ob.actions.rejectDispute ? <Button label={t('settle.rejectDispute')} variant="ghost" loading={busy === 'rejectDispute'} onPress={() => void rejectDispute()} testID="settle-reject-dispute" /> : null}
       {ob.actions.edit && ob.bill ? (
         <Button label={t('settle.editShare')} icon="create-outline" variant="ghost" onPress={() => router.push(`/bills/${ob.bill?.id ?? ''}/edit`)} testID="settle-edit-share" />
@@ -179,6 +184,12 @@ export function CreditorView({ ob }: { ob: ObligationDetail }) {
       <History ob={ob} />
 
       <QrisViewer url={proof} title={t('settle.proof')} onClose={() => setProof(null)} />
+      <ShareDetailsSheet
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        context={`obligation:${ob.id}`}
+        intro={t('share.intro', { name, amount, title: ob.bill?.title ?? '' })}
+      />
 
       <AccountSheet
         visible={receive !== null}
