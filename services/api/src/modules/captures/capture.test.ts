@@ -220,6 +220,13 @@ describe('confirm, learn and undo', () => {
     const [entry] = await t.database.db.select().from(journalEntries).where(eq(journalEntries.id, result.entryId ?? ''));
     expect(entry?.status).toBe('void');
 
+    // Confirming again posts a new entry (the undone one stays void).
+    const again2 = await call<CandidateConfirmResult>('POST', `/v1/capture-candidates/${r?.candidateId}/confirm`, { accountId: gopay.id });
+    expect(again2.entryId).not.toBe(result.entryId);
+    expect(await balance(gopay.id)).toBe(before - rupiah(45_000));
+    await call('POST', `/v1/capture-candidates/${r?.candidateId}/undo`, {});
+    expect(await balance(gopay.id)).toBe(before);
+
     // The learned rule predicts the category for the next capture of that merchant.
     const [again] = await batch(capture('unknown_format', new Date(Date.now() - 5 * 60_000)));
     const view = await call<CandidateView>('GET', `/v1/capture-candidates/${again?.candidateId}`);

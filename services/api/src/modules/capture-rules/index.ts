@@ -20,6 +20,7 @@ import { errors } from '../../core/errors.ts';
 import { defineModule } from '../../core/module.ts';
 import { invalidate } from '../../core/realtime.ts';
 import { captureAccounts, loadSources, sourceName, type SourceRow } from '../captures/lib.ts';
+import { rememberMapping } from '../review-inbox/service.ts';
 
 const KEYS = [['captures', 'rules'], ['captures', 'mappings']];
 const Ok = z.object({ ok: z.literal(true) });
@@ -138,13 +139,14 @@ export default defineModule({
       if (!(await loadSources()).has(input.sourceCode)) throw errors.unprocessable('unknown_source');
       const accounts = await captureAccounts(db, userId);
       if (!accounts.some((a) => a.id === input.ledgerAccountId)) throw errors.unprocessable('account_not_found');
+      await db.transaction((tx) => rememberMapping(tx, userId, input.sourceCode, input.accountHint, input.ledgerAccountId));
       const [row] = await db
-        .insert(accountMappings)
-        .values({ userId, sourceCode: input.sourceCode, accountHint: input.accountHint, ledgerAccountId: input.ledgerAccountId })
-        .onConflictDoUpdate({ target: [accountMappings.userId, accountMappings.sourceCode, accountMappings.accountHint], set: { ledgerAccountId: input.ledgerAccountId } })
-        .returning();
+        .select()
+        .from(accountMappings)
+        .where(and(eq(accountMappings.userId, userId), eq(accountMappings.sourceCode, input.sourceCode), eq(accountMappings.accountHint, input.accountHint)))
+        .limit(1);
       if (!row) throw new Error('mapping upsert failed');
-      invalidate({ userIds: [userId] }, KEYS);
+      invalidate({ userIds: [userId] }, [...KEYS, ['review']]);
       const view = (await mappingViews(userId)).find((m) => m.id === row.id);
       if (!view) throw errors.notFound('mapping_not_found');
       return view;

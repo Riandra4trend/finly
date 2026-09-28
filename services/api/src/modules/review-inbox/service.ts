@@ -68,6 +68,13 @@ function titleOf(row: Row, source: string | null): string {
   return row.merchant ?? displayName(row.counterpartyName) ?? source ?? (row.direction === 'in' ? 'Uang masuk' : 'Uang keluar');
 }
 
+function transferTitle(r: Row, accounts: Map<string, { name: string }>): string | null {
+  if (r.txType !== 'transfer' || !r.transferAccountId) return null;
+  const other = accounts.get(r.transferAccountId)?.name;
+  if (!other) return null;
+  return r.direction === 'out' ? `Transfer ke ${other}` : `Transfer dari ${other}`;
+}
+
 async function buildViews(executor: DbOrTx, userId: string, rows: readonly Row[]): Promise<CandidateView[]> {
   if (rows.length === 0) return [];
   const sources = await loadSources(executor);
@@ -143,7 +150,7 @@ async function buildViews(executor: DbOrTx, userId: string, rows: readonly Row[]
       currency: r.currency,
       occurredAt: r.occurredAt.toISOString(),
       localDay: localDay(r.occurredAt, tz),
-      title: titleOf(r, name),
+      title: transferTitle(r, accountById) ?? titleOf(r, name),
       accountHint: r.accountHint,
       account: r.ledgerAccountId ? (accountById.get(r.ledgerAccountId) ?? null) : null,
       accountSource: r.accountSource,
@@ -246,12 +253,29 @@ export async function reviewSummary(userId: string): Promise<ReviewSummary> {
 // Learning
 // ---------------------------------------------------------------------------
 
-async function rememberMapping(tx: Tx, userId: string, sourceCode: string | null, accountHint: string | null, accountId: string): Promise<void> {
+/**
+ * Remembers source + hint -> account and applies it to the other pending
+ * captures of that source that had no account or only a guess (ask once).
+ */
+export async function rememberMapping(tx: DbOrTx, userId: string, sourceCode: string | null, accountHint: string | null, accountId: string): Promise<void> {
   if (!sourceCode) return;
+  const hint = accountHint ?? '';
   await tx
     .insert(accountMappings)
-    .values({ userId, sourceCode, accountHint: accountHint ?? '', ledgerAccountId: accountId })
+    .values({ userId, sourceCode, accountHint: hint, ledgerAccountId: accountId })
     .onConflictDoUpdate({ target: [accountMappings.userId, accountMappings.sourceCode, accountMappings.accountHint], set: { ledgerAccountId: accountId } });
+  await tx
+    .update(captureCandidates)
+    .set({ ledgerAccountId: accountId, accountSource: 'mapping' })
+    .where(
+      and(
+        eq(captureCandidates.userId, userId),
+        eq(captureCandidates.status, 'pending'),
+        eq(captureCandidates.sourceCode, sourceCode),
+        hint ? eq(captureCandidates.accountHint, hint) : sql`true`,
+        or(isNull(captureCandidates.ledgerAccountId), eq(captureCandidates.accountSource, 'guess')),
+      ),
+    );
 }
 
 async function upsertRule(tx: Tx, userId: string, rule: { matchField: 'merchant' | 'counterparty'; pattern: string; direction: 'in' | 'out' | null; categoryId: string; isTransfer: boolean }): Promise<void> {
@@ -314,8 +338,12 @@ async function ruleOffer(userId: string, row: Row): Promise<AutoConfirmRuleOffer
 // Confirm, link, ignore, merge, undo
 // ---------------------------------------------------------------------------
 
-async function attemptNumber(executor: DbOrTx, candidateId: string): Promise<number> {
-  const [row] = await executor.select({ n: count() }).from(captureLinks).where(and(eq(captureLinks.captureCandidateId, candidateId), eq(captureLinks.linkKind, 'created')));
+/** Each confirm of a candidate posts under a new key (an undone confirm's entry stays void). */
+async function attemptNumber(executor: DbOrTx, userId: string, candidateId: string): Promise<number> {
+  const [row] = await executor
+    .select({ n: count() })
+    .from(journalEntries)
+    .where(and(eq(journalEntries.ownerUserId, userId), sql`${journalEntries.idempotencyKey} like ${`capture.confirmed:${candidateId}:%`}`));
   return Number(row?.n ?? 0) + 1;
 }
 
@@ -415,13 +443,14 @@ export async function confirmCandidate(userId: string, id: string, rawInput: Can
   const merchant = input.merchant !== undefined ? input.merchant || null : row.merchant;
   const feeMinor = input.feeMinor ?? row.feeMinor ?? 0;
   const source = JOURNAL_SOURCE_OF_CHANNEL[row.channel];
-  const idempotencyKey = `capture.confirmed:${row.id}:${await attemptNumber(db, row.id)}:${userId}`;
+  const idempotencyKey = `capture.confirmed:${row.id}:${await attemptNumber(db, userId, row.id)}:${userId}`;
 
   let counterId: string | null = null;
   let pair: Row | null = null;
   let categoryId: string | null = null;
   let draft: EntryDraft;
-  const base = { userId, currency: row.currency, occurredAt, idempotencyKey, source, merchant, note: input.note ?? null };
+  // A transfer has no merchant: its description names the accounts.
+  const base = { userId, currency: row.currency, occurredAt, idempotencyKey, source, merchant: txType === 'transfer' ? null : merchant, note: input.note ?? null };
   if (txType === 'transfer') {
     counterId = input.transferAccountId !== undefined ? input.transferAccountId : row.transferAccountId;
     if (!counterId) throw errors.unprocessable('transfer_account_required');
