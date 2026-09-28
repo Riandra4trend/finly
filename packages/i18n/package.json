@@ -1,0 +1,31 @@
+{
+  "name": "@finly/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Finly copy in Bahasa Indonesia (default) and English, one namespace file per feature",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts",
+    "./metro": "./src/metro.ts",
+    "./node": "./src/node.ts",
+    "./locales/*": "./src/locales/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "check": "node src/check.ts"
+  },
+  "dependencies": {
+    "i18next": "^26.4.2",
+    "react-i18next": "^17.0.15"
+  },
+  "peerDependencies": {
+    "react": "*"
+  },
+  "devDependencies": {
+    "@finly/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "~19.2.2",
+    "typescript": "catalog:"
+  }
+}

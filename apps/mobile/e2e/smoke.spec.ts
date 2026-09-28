@@ -1,0 +1,104 @@
+// Smoke: sign in with the dev OTP, finish the onboarding stand-in, move
+// between tabs, use Mode privasi, the amount keypad and the step-up PIN, sign out.
+import { expect, test, type Page } from '@playwright/test';
+
+import { mockApi, useRealApi } from './mockApi';
+
+async function signIn(page: Page) {
+  await page.goto('/');
+  await expect(page.getByTestId('sign-in-screen')).toBeVisible();
+  if (useRealApi) {
+    // A unique DEMO number per run so rate limits and existing accounts do not interfere.
+    await page.getByTestId('sign-in-phone').fill(`0812${String(Date.now()).slice(-8)}`);
+  } else {
+    await page.getByTestId('sign-in-phone').fill('0812 3456 7890');
+  }
+  await page.getByTestId('sign-in-submit').click();
+  await expect(page.getByTestId('verify-screen')).toBeVisible();
+  const devCard = page.getByTestId('verify-dev-code');
+  await expect(devCard).toBeVisible();
+  const code = (await devCard.innerText()).match(/\d{6}/)?.[0];
+  expect(code).toBeTruthy();
+  await page.getByTestId('verify-code').fill(code!);
+}
+
+test.beforeEach(async ({ page }) => {
+  if (!useRealApi) await mockApi(page);
+});
+
+test('sign in with the dev OTP, onboard, browse tabs and sign out', async ({ page }) => {
+  await signIn(page);
+
+  await expect(page.getByTestId('onboarding-screen')).toBeVisible();
+  await page.getByTestId('onboarding-display-name').fill('Budi Demo');
+  await page.getByTestId('onboarding-finish').click();
+
+  await expect(page.getByTestId('beranda-screen')).toBeVisible();
+  await expect(page.getByText('Halo, Budi Demo')).toBeVisible();
+
+  for (const tab of ['transaksi', 'patungan', 'circle', 'akun'] as const) {
+    await page.getByTestId(`tab-${tab}`).click();
+    await expect(page.getByTestId(`${tab}-screen`)).toBeVisible();
+  }
+
+  // Language switch reaches every namespace.
+  await page.getByTestId('pref-lang-en').click();
+  await expect(page.getByTestId('tab-beranda')).toContainText('Home');
+  await page.getByTestId('pref-lang-id').click();
+  await expect(page.getByTestId('tab-beranda')).toContainText('Beranda');
+
+  // Session survives a reload.
+  await page.reload();
+  await expect(page.getByTestId('akun-screen')).toBeVisible();
+
+  await page.getByTestId('akun-sign-out').click();
+  await page.getByTestId('confirm-dialog-ok').click();
+  await expect(page.getByTestId('sign-in-screen')).toBeVisible();
+});
+
+test('wrong OTP shows the attempts left', async ({ page }) => {
+  test.skip(useRealApi, 'uses the mocked problem response');
+  await page.goto('/');
+  await page.getByTestId('sign-in-phone').fill('081234567890');
+  await page.getByTestId('sign-in-submit').click();
+  await page.getByTestId('verify-code').fill('111111');
+  await expect(page.getByText('Kode salah. Sisa 4 percobaan.')).toBeVisible();
+});
+
+test('amount keypad, shorthand, step-up PIN and privacy mode', async ({ page }) => {
+  await signIn(page);
+  await page.getByTestId('onboarding-finish').click();
+  await expect(page.getByTestId('beranda-screen')).toBeVisible();
+  await page.goto('/dev/kit');
+  await expect(page.getByTestId('kit-screen')).toBeVisible();
+
+  for (const key of ['1', ',', '2', 'jt']) await page.getByTestId(`kit-amount-key-${key}`).click();
+  await expect(page.getByTestId('kit-amount-value')).toHaveText('120000000 (Rp 1.200.000)');
+
+  await page.getByTestId('kit-amount-key-clear').click();
+  for (const key of ['5', '000']) await page.getByTestId(`kit-amount-key-${key}`).click();
+  await expect(page.getByTestId('kit-amount-value')).toHaveText('500000 (Rp 5.000)');
+
+  await page.getByTestId('kit-amount-field').fill('50rb');
+  await expect(page.getByTestId('kit-amount-value')).toHaveText('5000000 (Rp 50.000)');
+
+  await expect(page.getByTestId('kit-amount-display')).toHaveText('Rp 1.250.000');
+
+  if (!useRealApi) {
+    // Step-up PIN prompt: a wrong PIN keeps it open with an error, the right one closes it.
+    await page.getByTestId('kit-step-up').click();
+    await expect(page.getByTestId('step-up-sheet')).toBeVisible();
+    await page.getByTestId('step-up-pin').fill('111111');
+    await expect(page.getByText('Kamu tidak punya akses untuk ini.')).toBeVisible();
+    await page.getByTestId('step-up-pin').fill('135790');
+    await expect(page.getByTestId('step-up-sheet')).toBeHidden();
+    await expect(page.getByTestId('toast')).toContainText('OK');
+  }
+
+  await page.goto('/beranda');
+  await page.getByTestId('beranda-privacy-toggle').click();
+  await page.goto('/dev/kit');
+  await expect(page.getByTestId('kit-amount-display')).toHaveText('Rp •••••');
+  await page.getByTestId('kit-amount-display').click();
+  await expect(page.getByTestId('kit-amount-display')).toHaveText('Rp 1.250.000');
+});

@@ -1,0 +1,16 @@
+// Beranda widgets. Each feature stream appends ONE line (never reorder others):
+//   { id: 'money.summary', order: 10, Component: lazy(() => import('@/features/money/HomeSummaryWidget')) },
+// The component is a default export with no props; it renders its own <Card>.
+// Lower `order` renders first. Suggested bands: 10–19 money, 20–29 review inbox
+// and capture, 30–39 bills and settlement, 40–49 social.
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+
+export interface HomeWidget {
+  id: string;
+  order: number;
+  Component: LazyExoticComponent<ComponentType>;
+}
+
+export const homeWidgets: HomeWidget[] = [
+  { id: 'shell.welcome', order: 100, Component: lazy(() => import('@/features/shell/WelcomeWidget')) },
+];

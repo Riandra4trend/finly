@@ -1,0 +1,63 @@
+{
+  "tabs": {
+    "beranda": "Beranda",
+    "transaksi": "Transaksi",
+    "patungan": "Patungan",
+    "circle": "Circle",
+    "akun": "Akun"
+  },
+  "beranda": {
+    "greeting": "Halo, {{name}}",
+    "greetingNoName": "Halo!",
+    "empty": "Ringkasan keuanganmu akan muncul di sini."
+  },
+  "transaksi": {
+    "empty": "Belum ada transaksi. Transaksi yang kamu catat atau tertangkap otomatis akan muncul di sini."
+  },
+  "patungan": {
+    "empty": "Belum ada patungan. Scan struk atau buat split bill baru bareng teman."
+  },
+  "circle": {
+    "empty": "Belum ada circle. Buat circle untuk teman nongkrong, kos, atau kantor."
+  },
+  "circleHome": {
+    "title": "Circle",
+    "noTabs": "Belum ada isi untuk circle ini."
+  },
+  "akun": {
+    "profile": "Profil",
+    "preferences": "Preferensi",
+    "privacyMode": "Mode privasi",
+    "privacyModeHint": "Sembunyikan jumlah uang di seluruh aplikasi",
+    "theme": "Tema",
+    "themeSystem": "Ikuti sistem",
+    "themeLight": "Terang",
+    "themeDark": "Gelap",
+    "language": "Bahasa",
+    "languageId": "Bahasa Indonesia",
+    "languageEn": "English",
+    "about": "Tentang Finly",
+    "version": "Versi {{version}}"
+  },
+  "onboarding": {
+    "title": "Selamat datang di Finly",
+    "body": "Lengkapi profil kamu untuk mulai.",
+    "displayName": "Nama tampilan",
+    "finish": "Mulai pakai Finly"
+  },
+  "lock": {
+    "title": "Finly terkunci",
+    "unlock": "Buka kunci"
+  },
+  "stepUp": {
+    "title": "Masukkan PIN",
+    "body": "Demi keamanan, masukkan PIN 6 digit kamu untuk melanjutkan.",
+    "pinLabel": "PIN 6 digit",
+    "submit": "Lanjutkan",
+    "invalid": "PIN terdiri dari 6 angka."
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "home": "Kembali ke Beranda"
+  }
+}

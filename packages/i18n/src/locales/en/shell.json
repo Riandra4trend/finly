@@ -1,0 +1,63 @@
+{
+  "tabs": {
+    "beranda": "Home",
+    "transaksi": "Transactions",
+    "patungan": "Split bills",
+    "circle": "Circles",
+    "akun": "Account"
+  },
+  "beranda": {
+    "greeting": "Hi, {{name}}",
+    "greetingNoName": "Hi!",
+    "empty": "Your money summary will appear here."
+  },
+  "transaksi": {
+    "empty": "No transactions yet. Transactions you record or that are captured automatically will appear here."
+  },
+  "patungan": {
+    "empty": "No split bills yet. Scan a receipt or start a new split bill with friends."
+  },
+  "circle": {
+    "empty": "No circles yet. Create a circle for your friends, housemates or office."
+  },
+  "circleHome": {
+    "title": "Circle",
+    "noTabs": "Nothing here for this circle yet."
+  },
+  "akun": {
+    "profile": "Profile",
+    "preferences": "Preferences",
+    "privacyMode": "Privacy mode",
+    "privacyModeHint": "Hide money amounts across the app",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "languageId": "Bahasa Indonesia",
+    "languageEn": "English",
+    "about": "About Finly",
+    "version": "Version {{version}}"
+  },
+  "onboarding": {
+    "title": "Welcome to Finly",
+    "body": "Complete your profile to get started.",
+    "displayName": "Display name",
+    "finish": "Start using Finly"
+  },
+  "lock": {
+    "title": "Finly is locked",
+    "unlock": "Unlock"
+  },
+  "stepUp": {
+    "title": "Enter your PIN",
+    "body": "For your security, enter your 6-digit PIN to continue.",
+    "pinLabel": "6-digit PIN",
+    "submit": "Continue",
+    "invalid": "The PIN is 6 digits."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to Home"
+  }
+}

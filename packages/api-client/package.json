@@ -1,0 +1,19 @@
+{
+  "name": "@finly/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed fetch client for the Finly API: problem+json errors, bearer auth with refresh, Idempotency-Key and step-up headers",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=2"
+  },
+  "devDependencies": {
+    "@finly/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
