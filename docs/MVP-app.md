@@ -116,7 +116,7 @@ Order bands are in each file's header comment. The shell's own entries: `shell.w
 `Screen`, `Text`, `Button`, `IconButton`, `TextField`, `AmountInput`, `Amount`, `ListItem`, `Card`, `Avatar`, `Badge`, `EmptyState`, `LoadingState`, `ErrorState`, `QueryState`, `Sheet` (bottom sheet or dialog), `confirm()` (promise-based dialog; `Alert.alert` does not work on web), `toast.show/success/error` (with an optional action such as undo), `SegmentedControl`, `SwitchRow`, `Divider`, `SectionHeader`, `Icon` (Ionicons), `useTheme()`. See `/dev/kit` for every component.
 
 - Colors come from `useTheme().colors` (tokens in `packages/design-tokens`), light and dark. Never hard-code hex values in screens.
-- Money: always `<Amount value={minor} />` (formats "Rp 1.250.000", hides amounts in Mode privasi until tapped) and `<AmountInput value onChange />` (keypad with 000, rb, jt and comma; typing "50rb" or "1,2jt" works; emits minor units, whole rupiah). Amounts are integers in minor units; IDR is in sen (ADR-007: Rp 1 = 100). `src/lib/money.ts` is a local copy marked for replacement by `@finly/domain`.
+- Money: always `<Amount value={minor} />` (formats "Rp 1.250.000", hides amounts in Mode privasi until tapped) and `<AmountInput value onChange />` (keypad with 000, rb, jt and comma; typing "50rb" or "1,2jt" works; emits minor units, whole rupiah). Amounts are integers in minor units; IDR is in sen (ADR-007: Rp 1 = 100). `src/lib/money.ts` is a thin adapter over `@finly/domain` (`formatRupiah`/`formatMoney`, `parseRupiah`, `copyableRupiah`); user input must be a non-negative whole rupiah amount.
 - Accessibility: every pressable has a role and label (icon-only buttons require `accessibilityLabel`), touch targets are at least 44 pt, errors use `accessibilityRole="alert"`.
 - Test ids: give primary controls a `testID` (`<feature>-<thing>`); React Native Web renders it as `data-testid` for Playwright.
 
@@ -136,8 +136,6 @@ Order bands are in each file's header comment. The shell's own entries: `shell.w
 | `src/app/(tabs)/transaksi.tsx` | money | Transaction list |
 | `src/app/(tabs)/patungan.tsx` | bills | Split-bill list |
 | `src/app/(tabs)/circle.tsx` | social | Circle list |
-| `src/lib/money.ts` | foundation (domain) | Re-export `@finly/domain`'s formatter and parser |
-| `packages/api-client/src/auth.ts` types | foundation (validation) | Switch to `@finly/validation` types |
 
 ## Engineering decisions (app shell)
 

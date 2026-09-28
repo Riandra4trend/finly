@@ -21,6 +21,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@finly/api-client": "workspace:*",
     "@finly/design-tokens": "workspace:*",
+    "@finly/domain": "workspace:*",
     "@finly/i18n": "workspace:*",
     "@tanstack/react-query": "^5.104.0",
     "expo": "~57.0.25",

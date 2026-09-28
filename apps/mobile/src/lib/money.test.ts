@@ -26,10 +26,12 @@ describe('formatMoney (IDR in sen, ADR-007)', () => {
   it('rejects non-integer amounts', () => {
     expect(() => formatMoney(1.5)).toThrow(RangeError);
     expect(() => formatMoney('12.5')).toThrow(RangeError);
+    expect(() => formatMoney(2 ** 53)).toThrow(RangeError);
   });
 
-  it('copies plain rupiah digits', () => {
-    expect(toMajorDigits(125_000_050)).toBe('1250000');
+  it('copies plain rupiah digits (rounded to whole rupiah by @finly/domain)', () => {
+    expect(toMajorDigits(125_000_000)).toBe('1250000');
+    expect(toMajorDigits(125_000_049)).toBe('1250000');
   });
 });
 

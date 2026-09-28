@@ -102,3 +102,18 @@ test('amount keypad, shorthand, step-up PIN and privacy mode', async ({ page }) 
   await page.getByTestId('kit-amount-display').click();
   await expect(page.getByTestId('kit-amount-display')).toHaveText('Rp 1.250.000');
 });
+
+test('seeded DEMO user signs in against the real API', async ({ page }) => {
+  test.skip(!useRealApi, 'needs the running API with its DEMO seed (pnpm dev)');
+  await page.goto('/');
+  await expect(page.getByTestId('sign-in-screen')).toBeVisible();
+  // DEMO user Andi from services/api/src/seed/demo-data.ts (onboarding already completed).
+  await page.getByTestId('sign-in-phone').fill('081100000001');
+  await page.getByTestId('sign-in-submit').click();
+  await expect(page.getByTestId('verify-screen')).toBeVisible();
+  const code = (await page.getByTestId('verify-dev-code').innerText()).match(/\d{6}/)?.[0];
+  expect(code).toBeTruthy();
+  await page.getByTestId('verify-code').fill(code!);
+  await expect(page.getByTestId('beranda-screen')).toBeVisible();
+  await expect(page.getByText('Halo, Andi')).toBeVisible();
+});

@@ -11,6 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --maxWorkers=2"
   },
+  "dependencies": {
+    "@finly/validation": "workspace:*"
+  },
   "devDependencies": {
     "@finly/tsconfig": "workspace:*",
     "typescript": "catalog:",

@@ -1,62 +1,34 @@
 // Auth, profile and step-up endpoints (docs/MVP.md auth contract). The shapes
-// mirror the server's zod schemas; when @finly/validation exports them, prefer
-// those types and delete the duplicates here.
+// come from the server's zod schemas in @finly/validation (type-only imports,
+// so the client bundle does not pull in zod).
+import type {
+  AuthResult,
+  AuthUser,
+  DeviceInput,
+  MeResponse,
+  OtpChannel,
+  OtpRequestInput as OtpRequestSchema,
+  OtpRequestResult,
+  OtpVerifyInput,
+  StepUpResult,
+  UpdateMeInput,
+  UsernameAvailability,
+} from '@finly/validation';
 import type { ApiClient } from './client.ts';
 
-export type OtpChannel = 'phone' | 'email';
+export type { OtpChannel, OtpRequestResult, OtpVerifyInput, StepUpResult, UpdateMeInput, UsernameAvailability };
 
-export interface OtpRequestInput {
-  channel: OtpChannel;
-  /** E.164 phone number (+62…) or an email address. */
-  destination: string;
-}
+/** What the client sends; the server normalizes the destination (E.164 or lowercase email). */
+export type OtpRequestInput = OtpRequestSchema;
+export type DeviceInfo = DeviceInput;
 
-export interface OtpRequestResult {
-  requestId: string;
-  expiresAt: string;
-  resendAvailableAt: string;
-  /** Only when the server uses the development OTP provider. */
-  devCode?: string;
-}
+/**
+ * The signed-in user: the AuthUser returned at sign-in, plus the extra fields
+ * GET /v1/me adds (and any the identity stream adds later).
+ */
+export type Me = AuthUser & Partial<Omit<MeResponse, keyof AuthUser>> & { [extra: string]: unknown };
 
-export interface DeviceInfo {
-  installationId: string;
-  platform: 'ios' | 'android' | 'web';
-  name: string;
-}
-
-export interface OtpVerifyInput {
-  requestId: string;
-  code: string;
-  device: DeviceInfo;
-}
-
-export interface Me {
-  id: string;
-  displayName: string | null;
-  username: string | null;
-  locale: string;
-  timezone: string;
-  onboardingCompleted: boolean;
-  /** Extra profile fields the identity stream adds. */
-  [extra: string]: unknown;
-}
-
-export interface AuthSession {
-  accessToken: string;
-  refreshToken: string;
-  user: Me;
-}
-
-export interface StepUpResult {
-  stepUpToken: string;
-  expiresAt: string;
-}
-
-export interface UsernameAvailability {
-  available: boolean;
-  reason?: string;
-}
+export type AuthSession = Omit<AuthResult, 'user'> & { user: Me };
 
 export function authApi(api: ApiClient) {
   return {
@@ -67,7 +39,7 @@ export function authApi(api: ApiClient) {
     logout: () => api.post<void>('/v1/auth/logout'),
     stepUp: (pin: string) => api.post<StepUpResult>('/v1/auth/step-up', { pin }),
     me: () => api.get<Me>('/v1/me'),
-    updateMe: (patch: Partial<Me>) => api.patch<Me>('/v1/me', patch),
+    updateMe: (patch: UpdateMeInput) => api.patch<Me>('/v1/me', patch),
     usernameAvailability: (username: string) =>
       api.get<UsernameAvailability>(`/v1/usernames/${encodeURIComponent(username)}/availability`),
   };
