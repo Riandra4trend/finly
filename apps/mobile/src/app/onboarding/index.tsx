@@ -3,7 +3,7 @@
 // notifications, contacts, friends or a first circle. The step lives on the
 // server (GET/PUT /v1/me/onboarding), so the flow resumes on any device.
 import { onboardingSequence, nextOnboardingStep, type OnboardingState, type OnboardingStep, type OnboardingUpdate } from '@finly/validation';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { useOtpFlow } from '@/features/auth/session';
 import { identityApi, identityKeys, refreshMe, useOnboardingState } from '@/features/identity/api';
@@ -23,26 +23,29 @@ async function save(update: OnboardingUpdate): Promise<OnboardingState> {
   return state;
 }
 
-/** Ends the flow on the server (which sets onboardingCompleted), then lets the auth gate move on. */
-async function finishOnboarding(returnTo?: string): Promise<void> {
+let finishing: Promise<void> | null = null;
+
+/** Ends the flow on the server (which sets onboardingCompleted), then lets the auth gate move on. One at a time. */
+function finishOnboarding(returnTo?: string): Promise<void> {
   if (returnTo) useOtpFlow.getState().setReturnTo(returnTo);
-  await save({ completeStep: 'done', step: 'done' });
-  await refreshMe();
+  finishing ??= (async () => {
+    try {
+      await save({ completeStep: 'done', step: 'done' });
+      await refreshMe();
+    } finally {
+      finishing = null;
+    }
+  })();
+  return finishing;
 }
 
 export default function OnboardingScreen() {
   const query = useOnboardingState();
-  const finishing = useRef(false);
   const state = query.data;
 
   // Resumed after the last step (for example the app closed while finishing).
   useEffect(() => {
-    if (state?.step === 'done' && !finishing.current) {
-      finishing.current = true;
-      void finishOnboarding().catch(() => {
-        finishing.current = false;
-      });
-    }
+    if (state?.step === 'done') void finishOnboarding().catch(() => undefined);
   }, [state?.step]);
 
   if (query.isLoading) {
