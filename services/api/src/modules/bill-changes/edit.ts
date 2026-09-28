@@ -15,7 +15,8 @@
 // something already stands, the new obligation is a `bill_adjustment`, which
 // may run from the payer back to the participant (a refund). A refund owed to
 // a guest cannot be an obligation (guests have no account): it stays in the
-// payer's books as a payable to that guest.
+// payer's books as a payable to that guest. The circle, currency, receipt and
+// "Split tagihan ini" source never change after publishing.
 import {
   billCharges,
   billDiscounts,
@@ -252,7 +253,6 @@ async function applyEdit(tx: Tx, userId: string, billId: string, input: BillEdit
       printedTotalMinor: draft.printedTotalMinor ?? null,
       isDifferenceAccepted: draft.acceptDifference,
       splitRemainderEqually: draft.splitRemainderEqually,
-      receiptFileId: draft.receiptFileId === undefined ? bill.receiptFileId : (draft.receiptFileId ?? null),
       note: draft.note ?? null,
       dueOn: dueOn ?? null,
     })
