@@ -146,6 +146,8 @@ export const ReceiptTotals = z.object({
   differenceMinor: AmountMinor,
   /** null when the printed total is unknown. */
   matches: z.boolean().nullable(),
+  /** Each charge's amount (printed, or computed from its rate), by charge id. */
+  chargeAmounts: z.record(z.string(), AmountMinor),
 });
 export type ReceiptTotals = z.infer<typeof ReceiptTotals>;
 
@@ -174,6 +176,8 @@ export const ReceiptScan = z.object({
   draft: ReceiptDraft.nullable(),
   /** Draft item and charge ids whose values the parser was unsure about. */
   lowConfidenceIds: z.array(z.string()),
+  /** Where each draft item, charge and discount (by id), the subtotal and the total ("subtotal", "total") were read on the image. */
+  regions: z.record(z.string(), BBox),
   totals: ReceiptTotals.nullable(),
   duplicates: z.array(ReceiptDuplicate),
   source: z.enum(['rules', 'llm']).nullable(),
@@ -246,5 +250,6 @@ export function receiptDraftTotals(draft: Pick<ReceiptDraft, 'items' | 'charges'
     printedTotalMinor: printed,
     differenceMinor: printed == null ? 0 : printed - result.totalMinor,
     matches: printed == null ? null : printed === result.totalMinor,
+    chargeAmounts: Object.fromEntries(result.charges.map((c) => [c.id, c.amountMinor])),
   };
 }

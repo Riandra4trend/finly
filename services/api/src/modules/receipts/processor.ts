@@ -5,7 +5,7 @@
 // user can cancel; cancelled work is discarded. Offline-queued captures get an
 // in-app notification when done. No transaction is held across OCR.
 import { ocrJobs, receiptExtractions, users } from '@finly/db';
-import type { OcrLine, ParsedReceipt, ReceiptDraft } from '@finly/validation';
+import type { BBox, OcrLine, ParsedReceipt, ReceiptDraft } from '@finly/validation';
 import { receiptDraftTotals } from '@finly/validation';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { config, log } from '../../core/context.ts';
@@ -25,6 +25,7 @@ export interface ScanValidation {
   draft: ReceiptDraft;
   lowConfidenceIds: string[];
   usedLineIndexes: number[];
+  regions: Record<string, BBox>;
 }
 
 const TZ_OFFSET_MINUTES: Record<string, number> = { 'Asia/Jakarta': 420, 'Asia/Makassar': 480, 'Asia/Jayapura': 540 };
@@ -126,12 +127,12 @@ export async function processScan(scanId: string): Promise<void> {
     const parsed = await extract(ocr.lines, TZ_OFFSET_MINUTES[owner?.timezone ?? ''] ?? 420);
     await checkCancelled();
     const image = await saveFile({ ownerUserId: scan.userId, purpose: 'receipt', mime: 'image/jpeg', data: ocr.image });
-    const { draft, lowConfidenceIds } = draftFromParsed(parsed);
+    const { draft, lowConfidenceIds, regions } = draftFromParsed(parsed);
     const used = new Set<number>();
     for (const part of [...parsed.items, ...parsed.charges, ...parsed.discounts, parsed.subtotal, parsed.total, parsed.merchant]) {
       for (const i of part?.lineIndexes ?? []) used.add(i);
     }
-    const validation: ScanValidation = { draft, lowConfidenceIds, usedLineIndexes: [...used].sort((a, b) => a - b) };
+    const validation: ScanValidation = { draft, lowConfidenceIds, usedLineIndexes: [...used].sort((a, b) => a - b), regions };
     const latencyMs = Date.now() - started;
     const engine = parsed.source === 'llm' ? `${OCR_ENGINE}+llm` : `${OCR_ENGINE}+rules`;
     const finished = await db.transaction(async (tx) => {

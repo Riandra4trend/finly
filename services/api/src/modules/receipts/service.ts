@@ -4,6 +4,7 @@
 // Every read and write is scoped to the scan's owner (404 otherwise).
 import { bills, files, ocrJobs, receiptExtractions } from '@finly/db';
 import {
+  BBox,
   OcrTextResult,
   ParsedReceipt,
   ReceiptDraft,
@@ -142,6 +143,12 @@ function storedValidation(value: unknown): ScanValidation | null {
     draft: draft.data,
     lowConfidenceIds: Array.isArray(v.lowConfidenceIds) ? v.lowConfidenceIds.filter((x): x is string => typeof x === 'string') : [],
     usedLineIndexes: Array.isArray(v.usedLineIndexes) ? v.usedLineIndexes.filter((x): x is number => Number.isInteger(x)) : [],
+    regions: Object.fromEntries(
+      Object.entries(v.regions ?? {}).flatMap(([key, box]) => {
+        const parsed = BBox.safeParse(box);
+        return parsed.success ? [[key, parsed.data] as const] : [];
+      }),
+    ),
   };
 }
 
@@ -155,7 +162,10 @@ export async function scanView(userId: string, scanId: string): Promise<ReceiptS
   const draft = corrected?.success ? corrected.data : (validation?.draft ?? null);
   const ocr = done ? OcrTextResult.safeParse(job?.result) : null;
   const used = new Set(validation?.usedLineIndexes ?? []);
-  const draftIds = new Set([...(draft?.items ?? []).map((i) => i.id), ...(draft?.charges ?? []).map((c) => c.id)]);
+  const draftIds = new Set([...(draft?.items ?? []), ...(draft?.charges ?? []), ...(draft?.discounts ?? [])].map((x) => x.id));
+  // Items added from an OCR line in the review carry their own box.
+  const regions = { ...(validation?.regions ?? {}) };
+  for (const item of draft?.items ?? []) if (item.bbox) regions[item.id] = item.bbox;
   const parsed = done ? ParsedReceipt.safeParse(scan.parsed) : null;
   return {
     id: scan.id,
@@ -171,6 +181,7 @@ export async function scanView(userId: string, scanId: string): Promise<ReceiptS
     lines: ocr?.success ? ocr.data.lines.map((l, i) => ({ ...l, used: used.has(i) })) : [],
     draft,
     lowConfidenceIds: (validation?.lowConfidenceIds ?? []).filter((id) => draftIds.has(id)),
+    regions,
     totals: draft ? receiptDraftTotals(draft) : null,
     duplicates: await findDuplicates(userId, scan.pageSha256s, { scanId: scan.id, billId: scan.billId }),
     source: parsed?.success ? parsed.data.source : null,
