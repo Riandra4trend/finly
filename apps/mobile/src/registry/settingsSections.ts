@@ -15,4 +15,5 @@ export interface SettingsSection {
 
 export const settingsSections: SettingsSection[] = [
   { id: 'shell.preferences', order: 90, Component: lazy(() => import('@/features/shell/PreferencesSection')) },
+  { id: 'money.settings', order: 20, Component: lazy(() => import('@/features/money/SettingsSection')) },
 ];
