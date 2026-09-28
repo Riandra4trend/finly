@@ -216,3 +216,30 @@ export const merchants = pgTable(
   },
   (t) => [uniqueIndex('merchants_normalized_key').on(t.normalized)],
 );
+
+/**
+ * A user's edits of a default category (F11: defaults are editable): display
+ * name, icon, colour, order, or archived. Default rows stay shared; user
+ * categories are edited in place.
+ */
+export const categoryOverrides = pgTable(
+  'category_overrides',
+  {
+    id: pk(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id),
+    nameId: text('name_id'),
+    nameEn: text('name_en'),
+    icon: text('icon'),
+    color: text('color'),
+    sortOrder: integer('sort_order'),
+    archivedAt: ts('archived_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('category_overrides_user_category_key').on(t.userId, t.categoryId)],
+);
