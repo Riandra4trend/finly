@@ -1,6 +1,6 @@
 // OCR jobs and receipt extractions (F3 scanning; tesseract.js plus rule-based parsing in the MVP).
 import type { OcrTextResult } from '@finly/validation';
-import { index, integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { bills } from './bills.ts';
 import { createdAt, pk, ts, updatedAt } from './_columns.ts';
 import { files } from './files.ts';
@@ -57,6 +57,19 @@ export const receiptExtractions = pgTable(
     corrections: jsonb('corrections').$type<Record<string, unknown>>(),
     engine: text('engine'),
     latencyMs: integer('latency_ms'),
+    // Receipts stream additions (MVP). `fileId` is the first photo until
+    // processing ends, then the normalized (stitched) image the review shows.
+    /** Uploaded photos (files, purpose "receipt"), top to bottom. */
+    pageFileIds: jsonb('page_file_ids').$type<string[]>().notNull().default([]),
+    /** sha256 of each photo, for duplicate warnings. */
+    pageSha256s: jsonb('page_sha256s').$type<string[]>().notNull().default([]),
+    /** Size of the normalized image; OCR boxes are in its pixels. */
+    imageWidth: integer('image_width'),
+    imageHeight: integer('image_height'),
+    /** Send an in-app notification when processing ends (offline-queued captures). */
+    notifyWhenDone: boolean('notify_when_done').notNull().default(false),
+    /** When the reviewed draft was written to the bill (PUT /v1/bills/:id/draft). */
+    appliedAt: ts('applied_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

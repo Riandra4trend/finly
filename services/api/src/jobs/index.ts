@@ -4,4 +4,5 @@ import type { JobDefinition } from '../core/module.ts';
 export const jobs: JobDefinition[] = [
   (await import('./cleanup.ts')).default,
   (await import('./settlement-reminders.ts')).default,
+  (await import('./receipts-ocr.ts')).default,
 ];
