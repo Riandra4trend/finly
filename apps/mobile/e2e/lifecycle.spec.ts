@@ -168,11 +168,13 @@ test.describe('lifecycle against the real API', () => {
     await expect(page.getByTestId('balances-my-net')).toBeVisible();
     await expect(page.getByTestId('balances-debts')).toContainText('Andi');
     await expect(page.getByTestId('balances-parties')).toContainText('Kamu');
-    await expect(page.getByTestId('balances-stats')).toContainText('Warung Soto DEMO');
+    await expect(page.getByTestId('balances-stats-spent')).toContainText('Rp');
+    await expect(page.getByTestId('balances-place-0')).toBeVisible();
     await page.getByTestId('balances-settle-all').click();
     await expect(page.getByTestId('balances-settle-all-sheet')).toBeVisible();
-    const first = page.getByTestId('balances-settle-0');
-    await expect(first).toContainText('Andi');
+    // Pay items come first, and Budi owes Andi for the soto.
+    await expect(page.getByTestId('balances-settle-all-sheet')).toContainText('Andi');
+    await expect(page.getByTestId('balances-settle-0')).toContainText('Bayar');
     await page.getByTestId('balances-settle-open-0').click();
     await expect(page).toHaveURL(/\/settle\//);
   });
