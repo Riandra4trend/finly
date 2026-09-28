@@ -6,7 +6,7 @@ import type { BillDetail } from '@finly/validation';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Amount, Avatar, Card, Divider, Icon, ListItem, SectionHeader, Text, useTheme } from '@/ui';
+import { Amount, Avatar, Card, Divider, ListItem, SectionHeader, Text, useTheme } from '@/ui';
 
 import { dueInDays } from '../format';
 import { publishBlockers, type Draft } from '../draft';
@@ -52,19 +52,6 @@ export function SummaryStep({
 
   return (
     <View style={{ gap: spacing.lg }}>
-      {bill.duplicates.length > 0 ? (
-        <Card testID="bill-duplicate-warning">
-          <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-            <Icon name="copy-outline" color="warning" />
-            <Text variant="bodyStrong">{t('editor.duplicateTitle')}</Text>
-          </View>
-          {bill.duplicates.map((d) => (
-            <Text key={d.billId} variant="caption" color="textMuted">
-              {t(`editor.duplicate_${d.reason}`, { title: d.title })}
-            </Text>
-          ))}
-        </Card>
-      ) : null}
 
       <SectionHeader title={t('summary.rounding')} />
       <ChipRow>

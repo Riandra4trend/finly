@@ -21,7 +21,7 @@ import {
   type DuplicateWarning,
   type ObligationStatus,
 } from '@finly/validation';
-import { and, desc, eq, gte, inArray, isNull, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { assertCircleMember, isBlockedEitherWay } from '../../core/access.ts';
 import { db, type DbOrTx } from '../../core/db.ts';
 import { decodeCursor, encodeCursor } from '../../core/pagination.ts';
@@ -102,16 +102,22 @@ export async function listBills(userId: string, query: BillListQuery): Promise<{
     .select({ id: obligations.billId })
     .from(obligations)
     .where(and(eq(obligations.debtorUserId, userId), inArray(obligations.status, DEBTOR_OUTSTANDING)));
+  const outstandingBills = db
+    .select({ id: obligations.billId })
+    .from(obligations)
+    .where(and(isNotNull(obligations.billId), inArray(obligations.status, CREDITOR_OUTSTANDING)));
 
   switch (query.view) {
     case 'draft':
       conditions.push(eq(bills.status, 'draft'), or(eq(bills.creatorId, userId), eq(bills.selfClaim, true)));
       break;
+    // "Berjalan" while any obligation is still outstanding; "Selesai" once all are settled
+    // (or the bill is settled or void), whether or not the status column was updated yet.
     case 'active':
-      conditions.push(eq(bills.status, 'published'));
+      conditions.push(eq(bills.status, 'published'), inArray(bills.id, outstandingBills));
       break;
     case 'done':
-      conditions.push(inArray(bills.status, ['settled', 'void']));
+      conditions.push(or(inArray(bills.status, ['settled', 'void']), and(eq(bills.status, 'published'), notInArray(bills.id, outstandingBills))));
       break;
     case 'owed_to_me':
       conditions.push(ne(bills.status, 'draft'), inArray(bills.id, owedToMe));

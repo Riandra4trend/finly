@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/errors';
 import { Button, confirm, Screen, SegmentedControl, Text, toast, useTheme } from '@/ui';
 
 import { billKeys, useBillContext } from './api';
+import { DuplicateWarning } from './components/DuplicateWarning';
 import { ItemsStep } from './components/ItemsStep';
 import { PeopleStep } from './components/PeopleStep';
 import { SplitStep } from './components/SplitStep';
@@ -134,6 +135,7 @@ export function BillEditor({ bill }: { bill: BillDetail }) {
           {errorMessage(saveError, t)}
         </Text>
       ) : null}
+      <DuplicateWarning bill={bill} />
       {step === 'items' ? <ItemsStep bill={bill} draft={draft} split={split} update={update} /> : null}
       {step === 'people' ? <PeopleStep draft={draft} split={split} context={context.data} meId={meId} update={update} /> : null}
       {step === 'split' ? <SplitStep draft={draft} split={split} update={update} onToggleAssignment={toggle} canSelfClaim={canSelfClaim} /> : null}
