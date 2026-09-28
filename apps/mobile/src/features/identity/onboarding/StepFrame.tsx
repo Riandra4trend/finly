@@ -35,8 +35,8 @@ export function StepFrame({
   const { t } = useT('identity');
   const { colors, spacing, radius } = useTheme();
   return (
-    <Screen testID={testID} footer={footer}>
-      <View style={{ gap: spacing.sm, paddingTop: spacing.md }}>
+    <Screen testID="onboarding-screen" footer={footer}>
+      <View style={{ gap: spacing.sm, paddingTop: spacing.md }} testID={testID}>
         <Text variant="caption" color="textMuted" testID="onboarding-progress">
           {t('onboarding.progress', { current: index, total })}
         </Text>

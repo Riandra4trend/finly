@@ -2,6 +2,8 @@
 // E2E_REAL_API is not set. DEMO data.
 import type { Page, Route } from '@playwright/test';
 
+import { createIdentityMock } from './identityMock';
+
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 export const useRealApi = process.env.E2E_REAL_API === '1';
 
@@ -19,9 +21,12 @@ export async function mockApi(page: Page) {
     locale: 'id',
     timezone: 'Asia/Jakarta',
     onboardingCompleted: false,
+    hasPin: undefined as boolean | undefined,
   };
   const json = (route: Route, status: number, body: unknown) =>
     route.fulfill({ status, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  const identity = createIdentityMock(user, json);
 
   await page.route(`${API_URL}/**`, async (route) => {
     const request = route.request();
@@ -29,6 +34,7 @@ export async function mockApi(page: Page) {
     const method = request.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (path.startsWith('/socket.io')) return route.abort();
+    if (await identity(route, request, path, method)) return;
     if (method === 'POST' && path === '/v1/auth/otp/request') {
       const now = Date.now();
       return json(route, 200, {

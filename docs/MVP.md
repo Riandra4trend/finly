@@ -243,7 +243,7 @@ Tests: `services/api/src/test/helpers.ts`: `const t = await createTestApp()` (ow
 | `pagination.ts` | `encodeCursor(time, id)`, `decodeCursor(cursor)` |
 | `categorize.ts` | **stub, money stream implements:** `predictCategory({ userId, merchant?, description?, amount?, direction: 'out'\|'in' }) → Promise<{ categoryId, categoryCode, confidence, source: 'rule'\|'history'\|'directory'\|'default' }>` (stub: "Lainnya" / "Lainnya" income, confidence 0) |
 | `settlement-match.ts` | **stub, settlement stream implements:** `suggestSettlementMatch(userId, { amountMinor, currency, occurredAt, counterpartyName?, captureCandidateId? }) → Promise<{ obligationId, debtorUserId, confidence } \| null>` (stub: null) |
-| `security-lock.ts` | **stub, identity stream implements:** `isSecurityLocked(userId) → Promise<boolean>` |
+| `security-lock.ts` | **implemented (identity stream, `docs/MVP-identity.md`):** `isSecurityLocked(userId) → Promise<boolean>` (24 hours after a phone or email change), `activeSecurityLock`, `startSecurityLock` |
 
 A stream that implements a stub replaces the function body in place and keeps the signature.
 

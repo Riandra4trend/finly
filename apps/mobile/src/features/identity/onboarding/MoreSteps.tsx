@@ -164,17 +164,25 @@ export function ContactsStep({ index, total, next }: StepProps) {
   );
 }
 
-export function SocialStep({ index, total, finish }: StepProps) {
+export function SocialStep({ index, total, next, finish }: StepProps) {
   const { t } = useT('identity');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Split-bill users meet this step early: then the links are detours and the flow goes on.
+  const last = index >= total;
   const go = async (which: string, returnTo?: string) => {
+    if (!last && returnTo) {
+      router.push(returnTo);
+      return;
+    }
     setBusy(which);
     setError(null);
     try {
-      await finish(returnTo);
+      if (last) await finish(returnTo);
+      else await next();
     } catch (e) {
       setError(errorMessage(e, t));
+    } finally {
       setBusy(null);
     }
   };
@@ -186,7 +194,11 @@ export function SocialStep({ index, total, finish }: StepProps) {
       body={t('onboarding.social.body')}
       testID="onboarding-social"
       footer={
-        <Button label={t('onboarding.social.finish')} onPress={() => void go('finish')} loading={busy === 'finish'} fullWidth testID="onboarding-finish" />
+        last ? (
+          <Button label={t('onboarding.social.finish')} onPress={() => void go('finish')} loading={busy === 'finish'} fullWidth testID="onboarding-finish" />
+        ) : (
+          <Button label={t('onboarding.next')} onPress={() => void go('next')} loading={busy === 'next'} fullWidth testID="onboarding-next" />
+        )
       }
     >
       <Hero icon="people" />
