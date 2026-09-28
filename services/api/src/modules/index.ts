@@ -29,4 +29,8 @@ export const modules: FinlyModule[] = [
   (await import('./inbound-email/index.ts')).default,
   (await import('./imports/index.ts')).default,
   (await import('./balance-check/index.ts')).default,
+  (await import('./captures/index.ts')).default,
+  (await import('./review-inbox/index.ts')).default,
+  (await import('./capture-rules/index.ts')).default,
+  (await import('./sources/index.ts')).default,
 ];

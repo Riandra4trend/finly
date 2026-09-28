@@ -39,9 +39,9 @@ export async function serverRegistry(): Promise<ServerRegistry> {
     kind: r.kind,
     androidPackages: r.androidPackages,
     emailSenderDomains: r.emailSenderDomains.map((d) => d.toLowerCase()),
-    verified: r.verifiedBy.length > 0,
-    isDemo: false,
-    enabled: r.enabled,
+    verified: r.verifiedBy.length > 0 && !r.isDemo,
+    isDemo: r.isDemo,
+    enabled: r.enabled && (!r.isDemo || demoAllowed()),
   }));
   if (demoAllowed()) {
     for (const demo of DEMO_SOURCES) {

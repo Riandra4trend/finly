@@ -3,7 +3,7 @@
 // dropped without a trace; mail from an allowlisted (DEMO) domain without an
 // aligned DKIM pass is kept as "unverified" and never auto-confirmed.
 import { generateKeyPairSync } from 'node:crypto';
-import { emailForwardingSetups, inboundEmails } from '@finly/db';
+import { captureCandidates, emailForwardingSetups, inboundEmails } from '@finly/db';
 import type { CaptureCandidateInput } from '@finly/validation';
 import { eq } from 'drizzle-orm';
 import { dkimSign } from 'mailauth';
@@ -34,7 +34,10 @@ const DNS: Record<string, string> = {
 };
 
 async function sign(raw: string, domain: string, privateKey: string): Promise<string> {
-  const result = await dkimSign(raw, { signingDomain: domain, selector: 'sel', privateKey });
+  const key = { signingDomain: domain, selector: 'sel', privateKey };
+  // mailauth signs with signatureData; its typings also require the top-level fields.
+  const result = await dkimSign(raw, { ...key, signatureData: [key] });
+  expect(result.signatures).toContain('DKIM-Signature');
   expect(result.errors).toEqual([]);
   return result.signatures + raw;
 }
@@ -186,6 +189,22 @@ describe('inbound email: sender allowlist and verification', () => {
     const [row] = await t.database.db.select().from(inboundEmails).where(eq(inboundEmails.id, id));
     expect(row?.rawEnc).toBeNull();
     expect(row?.rawPurgedAt).not.toBeNull();
+  });
+
+  it('end to end with the capture pipeline: unverified mail becomes a pending, unverified candidate', async () => {
+    setIngestForTest(null);
+    try {
+      const res = await deliver(demoMail({ to: address, messageId: 'e2e-pipeline-1' }));
+      expect(res.json()).toMatchObject({ outcome: 'accepted', verified: false, status: 'parsed' });
+      const candidateId = res.json().results[0].candidateId as string;
+      const [row] = await t.database.db.select().from(captureCandidates).where(eq(captureCandidates.id, candidateId));
+      expect(row).toMatchObject({ userId: andi.id, channel: 'email', verified: false, status: 'pending', amountMinor: 12_500_000, direction: 'out' });
+    } finally {
+      setIngestForTest(async (userId, inputs, options) => {
+        calls.push({ userId, inputs, verified: options.verified, autoConfirm: options.autoConfirm });
+        return inputs.map((c) => ({ clientId: c.clientId, candidateId: c.clientId, status: 'created' as const, dedupeGroupId: null }));
+      });
+    }
   });
 
   describe('forwarding confirmation (flagged)', () => {

@@ -32,7 +32,6 @@ const DEMO_TEMPLATE_INPUTS: ParserTemplateInput[] = [
     patterns: [
       {
         regex: String.raw`^DEMO: Transaksi (?<direction>Debit|Kredit) Rp ?(?<amount>[\d.,]+) (?:dari|ke) rek (?<account>[x*\d]+) (?:ke|dari) (?<counterparty>.+?) pada (?<date>\d{2}/\d{2}/\d{4}) (?<time>\d{2}[:.]\d{2})(?: WIB)?\. Ref (?<reference>[A-Z0-9]+)\.(?: Saldo Rp ?(?<balance>[\d.,]+))?`,
-        channelType: 'transfer',
       },
     ],
   },
@@ -61,7 +60,6 @@ const DEMO_TEMPLATE_INPUTS: ParserTemplateInput[] = [
     patterns: [
       {
         regex: String.raw`Jenis: (?<direction>Debit|Kredit)\.? Nominal: IDR ?(?<amount>[\d.,]+?)\.? Rekening: (?<account>[x*\d]+)\.? (?:Tujuan|Pengirim): (?<counterparty>.+?)\.? Tanggal: (?<date>\d{1,2}-[A-Za-z]{3,9}-\d{4}) (?<time>\d{2}:\d{2}(?::\d{2})?)(?: WIB)?\.? No\. Referensi: (?<reference>[A-Z0-9]+)`,
-        channelType: 'transfer',
       },
     ],
   },
