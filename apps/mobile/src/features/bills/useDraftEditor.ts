@@ -48,9 +48,12 @@ export function useDraftEditor(bill: BillDetail) {
         try {
           const raw = await api.put<unknown>(`/v1/bills/${bill.id}/draft`, toInput(draftRef.current, versionRef.current));
           const saved = BillDetail.parse(raw);
-          versionRef.current = saved.version;
           savedEditRef.current = editAtStart;
-          queryClient.setQueryData(billKeys.detail(bill.id), saved);
+          // A claim may have landed after this save and been fetched already: never go back.
+          if (saved.version >= versionRef.current) {
+            versionRef.current = saved.version;
+            queryClient.setQueryData(billKeys.detail(bill.id), saved);
+          }
           setSaveError(null);
           setSaveState(editRef.current === editAtStart ? 'saved' : 'idle');
           return;

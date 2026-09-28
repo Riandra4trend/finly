@@ -85,18 +85,18 @@ export function SplitStep({ draft, split, update, onToggleAssignment, canSelfCla
         onChange={(splitMode) => update((d) => ({ ...d, splitMode, selfClaim: splitMode === 'by_item' ? d.selfClaim : false }))}
         options={SPLIT_MODES.map((m) => ({ value: m, label: t(`split.modes.${m}`), testID: `bill-mode-${m}` }))}
       />
-      <Card padded={false}>
-        {draft.splitMode === 'by_item' && canSelfClaim ? (
-          <SwitchRow
-            label={t('split.selfClaim')}
-            hint={t('split.selfClaimHint')}
-            icon="hand-left-outline"
-            value={draft.selfClaim}
-            onValueChange={(selfClaim) => update((d) => ({ ...d, selfClaim }))}
-            testID="bill-self-claim"
-          />
-        ) : null}
-        {draft.splitMode === 'by_item' || draft.splitMode === 'custom' || draft.splitMode === 'percentage' ? (
+      {draft.splitMode !== 'equal' ? (
+        <Card padded={false}>
+          {draft.splitMode === 'by_item' && canSelfClaim ? (
+            <SwitchRow
+              label={t('split.selfClaim')}
+              hint={t('split.selfClaimHint')}
+              icon="hand-left-outline"
+              value={draft.selfClaim}
+              onValueChange={(selfClaim) => update((d) => ({ ...d, selfClaim }))}
+              testID="bill-self-claim"
+            />
+          ) : null}
           <SwitchRow
             label={t('split.remainder')}
             hint={t('split.remainderHint')}
@@ -104,8 +104,8 @@ export function SplitStep({ draft, split, update, onToggleAssignment, canSelfCla
             onValueChange={(splitRemainderEqually) => update((d) => ({ ...d, splitRemainderEqually }))}
             testID="bill-split-remainder"
           />
-        ) : null}
-      </Card>
+        </Card>
+      ) : null}
 
       {draft.splitMode === 'by_item'
         ? draft.items.map((item, index) => {
