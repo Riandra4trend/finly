@@ -2,10 +2,10 @@
 // reconciliation -> commit (creates only the "new" rows, source "import") ->
 // closing-balance check. Parsed rows live in import_jobs.preview; the PDF
 // password is never stored.
-import { balanceCheckResolutions, importJobs, importPresets, journalEntries, users } from '@finly/db';
+import { balanceCheckResolutions, importJobs, importPresets, journalEntries, journalLines, users } from '@finly/db';
 import { expenseEntry, incomeEntry } from '@finly/domain';
 import type { CsvDelimiter, ImportColumnMapping, ImportCounts, ImportFormat, ImportRow, ImportStatus, ImportView } from '@finly/validation';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { predictCategory } from '../../core/categorize.ts';
 import { db } from '../../core/db.ts';
 import { errors } from '../../core/errors.ts';
@@ -180,6 +180,14 @@ async function closingBalance(job: JobRow, rows: readonly ReconciledRow[], tz: s
   const account = await ownUserAccount(db, job.userId, job.ledgerAccountId);
   if (!account) return null;
   const end = new Date(dayEnd(last.date!, tz).getTime() - 1);
+  // Before the account's first entry (its opening balance) the books cannot be compared.
+  const [first] = await db
+    .select({ at: sql<Date | null>`min(${journalEntries.occurredAt})` })
+    .from(journalLines)
+    .innerJoin(journalEntries, eq(journalEntries.id, journalLines.journalEntryId))
+    .where(and(eq(journalLines.ledgerAccountId, account.id), isNotNull(journalEntries.postedAt)));
+  const firstAt = first?.at ? new Date(first.at) : null;
+  if (!firstAt || firstAt.getTime() > end.getTime()) return null;
   let ledger = await ledgerBalanceAt(db, account.id, end);
   if (includeNew) {
     for (const r of rows) {
