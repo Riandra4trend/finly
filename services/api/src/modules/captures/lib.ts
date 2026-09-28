@@ -1,6 +1,6 @@
 // Shared capture-core helpers: the source registry (cached), DEMO sources,
 // channel-to-journal-source mapping and the realtime keys of capture screens.
-import { captureSources, ledgerAccounts } from '@finly/db';
+import { captureSources, ledgerAccounts, registryEntries } from '@finly/db';
 import type { JournalSource } from '@finly/domain';
 import { DEMO_SOURCES, DEMO_TEMPLATES, type ParserTemplate, type RegistrySource } from '@finly/parsers';
 import type { CaptureChannel } from '@finly/validation';
@@ -87,6 +87,24 @@ export async function ensureDemoSources(executor: DbOrTx = db): Promise<void> {
     await executor
       .insert(captureSources)
       .values({ code: s.code, name: s.name, kind: s.kind, isDemo: true, enabled: true })
+      .onConflictDoNothing({ target: captureSources.code });
+  }
+  resetSourceCache();
+}
+
+/**
+ * Idempotent: every bank or e-wallet of the registry without a verified
+ * capture source gets a disabled, unverified one (no packages, no domains),
+ * so the release lists it as unsupported instead of guessing identifiers.
+ */
+export async function ensureUnverifiedSources(executor: DbOrTx = db): Promise<void> {
+  const entries = await executor.select().from(registryEntries);
+  const covered = new Set((await executor.select({ id: captureSources.registryEntryId }).from(captureSources)).map((r) => r.id));
+  for (const e of entries) {
+    if (covered.has(e.id)) continue;
+    await executor
+      .insert(captureSources)
+      .values({ code: e.code, name: e.shortName, kind: e.kind === 'ewallet' ? 'ewallet' : 'bank', registryEntryId: e.id, enabled: false })
       .onConflictDoNothing({ target: captureSources.code });
   }
   resetSourceCache();

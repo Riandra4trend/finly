@@ -39,7 +39,6 @@ function SimulateScreen() {
 
   const sources = (registry.data?.sources ?? []).filter((s) => s.enabled && (s.isDemo || s.androidPackages.length > 0));
   const source = sources.find((s) => s.code === sourceCode) ?? null;
-  const paused = new Set((channels.data?.channels ?? []).filter((c) => c.paused).map((c) => c.channel));
 
   const reset = () => {
     setPrepared(null);
@@ -59,6 +58,9 @@ function SimulateScreen() {
 
   const parse = async (): Promise<Prepared> => {
     const release = registry.data ?? (await getCaptureRegistry());
+    // The phone mirrors paused channels: read them before parsing (the first load may still be running).
+    const states = channels.data ?? (await channels.refetch()).data;
+    const paused = new Set((states?.channels ?? []).filter((c) => c.paused).map((c) => c.channel));
     const result = prepareCapture(input(), release, paused);
     setPrepared(result);
     setSent(null);
