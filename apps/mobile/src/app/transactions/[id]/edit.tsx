@@ -6,10 +6,11 @@ import type { ManualTransactionType, TransactionDetail, TransactionEditInput } f
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { invalidateMoney, moneyApi, useTransaction } from '@/features/money/api';
+import { invalidateMoney, moneyApi, moneyKeys, useTransaction } from '@/features/money/api';
 import { useRuleOffer } from '@/features/money/components/RuleOfferSheet';
 import { TransactionForm, type TransactionFormValues } from '@/features/money/components/TransactionForm';
 import { moneyErrorMessage } from '@/features/money/errors';
+import { queryClient } from '@/lib/queryClient';
 import { ErrorState, LoadingState, Screen, toast } from '@/ui';
 
 function toValues(tx: TransactionDetail): TransactionFormValues {
@@ -60,11 +61,13 @@ export default function EditTransactionScreen() {
     setSubmitting(true);
     try {
       const updated = await moneyApi.editTransaction(tx.id, changes);
+      // Seed the new version so the detail it redirects to renders at once.
+      queryClient.setQueryData(moneyKeys.transaction(updated.id), updated);
       await invalidateMoney();
       const merchant = values.merchant.trim();
       if (changes.categoryId && merchant) useRuleOffer.setState({ offer: { entryId: updated.id, merchant, categoryId: changes.categoryId } });
       toast.success(t('form.updated'));
-      // The detail screen underneath refetches; a superseded version redirects to the new id.
+      // The detail underneath refetches; once focused again, a superseded version redirects to the new id.
       if (router.canGoBack()) router.back();
       else router.replace(`/transactions/${updated.id}`);
     } catch (error) {
