@@ -22,6 +22,7 @@ import { db, type DbOrTx } from '../../core/db.ts';
 import { errors } from '../../core/errors.ts';
 import { signedFileUrl } from '../../core/files.ts';
 import { publicProfiles } from '../../core/users.ts';
+import { openGuestPhone } from '../guests/phone.ts';
 import { findDuplicates } from './queries.ts';
 
 export type BillRow = typeof bills.$inferSelect;
@@ -263,7 +264,7 @@ export async function billDetail(viewerId: string, billId: string, executor: DbO
         username: profile?.username ?? null,
         avatarUrl: profile?.avatarUrl ?? null,
         isGuest: p.userId === null,
-        guestPhone: isCreator ? p.guestPhone : null,
+        guestPhone: isCreator ? openGuestPhone(p.guestPhone) : null,
         weight: p.weight,
         customAmountMinor: p.customAmountMinor,
         percentageBps: p.percentageBps,

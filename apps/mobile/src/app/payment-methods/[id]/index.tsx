@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useSecureScreen } from '@/features/identity/useSecureScreen';
 import { StepUpCancelled, useStepUp } from '@/features/identity/useStepUp';
 import { invalidatePaymentMethods, pmApi, pmKeys, usePaymentMethod, useSettlementRealtime } from '@/features/payment-methods/api';
 import { InfoRow, kindIcon, methodTitle } from '@/features/payment-methods/components';
@@ -24,6 +25,7 @@ export default function PaymentMethodDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const method = usePaymentMethod(id);
   const [revealed, setRevealed] = useState<RevealedPaymentMethod | null>(null);
+  useSecureScreen(revealed !== null);
   const [qrisUrl, setQrisUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);

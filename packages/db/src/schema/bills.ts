@@ -118,7 +118,7 @@ export const billParticipants = pgTable(
     customAmountMinor: minor('custom_amount_minor'),
     percentageBps: integer('percentage_bps'),
     /** "declined" after "Bukan tagihanku" (F8). */
-    status: text('status').$type<'active' | 'declined'>().notNull().default('active'),
+    status: text('status').$type<'active' | 'declined' | 'removed'>().notNull().default('active'),
     declinedAt: ts('declined_at'),
   },
   (t) => [index('bill_participants_bill_idx').on(t.billId), index('bill_participants_user_idx').on(t.userId)],

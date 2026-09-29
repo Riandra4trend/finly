@@ -10,6 +10,8 @@
 // Without E2E_REAL_API the bills endpoints are mocked in the browser (list, summary, widgets).
 import { expect, test, type Page, type Route } from '@playwright/test';
 
+import { completeOnboarding } from './identityFlows';
+import { MOCK_PIN } from './identityMock';
 import { API_URL, mockApi, useRealApi } from './mockApi';
 
 async function signInByEmail(page: Page, email: string) {
@@ -101,7 +103,8 @@ test.describe('bills against the real API', () => {
     await expect(page.getByTestId('bill-my-breakdown-total')).toHaveText('Rp 30.000');
 
     // Self-claim draft.
-    await page.getByTestId('tab-patungan').click();
+    await page.getByTestId('screen-back').click();
+    await expect(page.getByTestId('patungan-screen')).toBeVisible();
     await page.getByTestId('patungan-view-draft').click();
     await page.getByText('Pizza DEMO').first().click();
     await expect(page.getByTestId('bill-claim-screen')).toBeVisible();
@@ -161,7 +164,7 @@ test.describe('bills with a mocked API', () => {
     await page.getByTestId('sign-in-submit').click();
     const code = (await page.getByTestId('verify-dev-code').innerText()).match(/\d{6}/)?.[0];
     await page.getByTestId('verify-code').fill(code!);
-    await page.getByTestId('onboarding-finish').click();
+    await completeOnboarding(page, { displayName: 'Andi Demo', pin: MOCK_PIN });
     await expect(page.getByTestId('beranda-screen')).toBeVisible();
 
     await expect(page.getByTestId('bills-widget-piutang-total')).toHaveText('Rp 128.205');
