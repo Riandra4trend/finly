@@ -7,10 +7,11 @@
 //
 // withStepUp asks for the PIN (modal from <StepUpHost />) unless a token from
 // POST /v1/auth/step-up is still fresh, sends it as X-Step-Up-Token, and asks
-// again once if the API answers 403 recent_auth_required.
+// again once if the API answers 403 step_up_required (or recent_auth_required).
 //
-// FOUNDATION STUB: PIN modal calling POST /v1/auth/step-up. The identity stream
-// may add biometrics here without changing the hook's interface.
+// The prompt (StepUpHost) offers biometrics first when they are on for this
+// device (POST /v1/auth/step-up { biometricSecret }), and the PIN pad always.
+// Tokens live only in memory and are dropped on sign-out.
 import { isApiError } from '@finly/api-client';
 import { useMemo } from 'react';
 import { create } from 'zustand';
@@ -70,7 +71,7 @@ export async function withStepUp<T>(action: (stepUpToken: string) => Promise<T>)
   try {
     return await action(token);
   } catch (error) {
-    if (!isApiError(error, 'recent_auth_required')) throw error;
+    if (!isApiError(error, 'step_up_required') && !isApiError(error, 'recent_auth_required')) throw error;
     clearStepUp();
     return action(await requestStepUp({ force: true }));
   }

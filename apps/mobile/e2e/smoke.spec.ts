@@ -1,7 +1,9 @@
-// Smoke: sign in with the dev OTP, finish the onboarding stand-in, move
+// Smoke: sign in with the dev OTP, complete the first-run flow, move
 // between tabs, use Mode privasi, the amount keypad and the step-up PIN, sign out.
 import { expect, test, type Page } from '@playwright/test';
 
+import { completeOnboarding, tapPin } from './identityFlows';
+import { MOCK_PIN } from './identityMock';
 import { mockApi, useRealApi } from './mockApi';
 
 async function signIn(page: Page) {
@@ -30,8 +32,7 @@ test('sign in with the dev OTP, onboard, browse tabs and sign out', async ({ pag
   await signIn(page);
 
   await expect(page.getByTestId('onboarding-screen')).toBeVisible();
-  await page.getByTestId('onboarding-display-name').fill('Budi Demo');
-  await page.getByTestId('onboarding-finish').click();
+  await completeOnboarding(page, { displayName: 'Budi Demo', pin: MOCK_PIN });
 
   await expect(page.getByTestId('beranda-screen')).toBeVisible();
   await expect(page.getByText('Halo, Budi Demo')).toBeVisible();
@@ -67,7 +68,7 @@ test('wrong OTP shows the attempts left', async ({ page }) => {
 
 test('amount keypad, shorthand, step-up PIN and privacy mode', async ({ page }) => {
   await signIn(page);
-  await page.getByTestId('onboarding-finish').click();
+  await completeOnboarding(page, { displayName: 'Budi Demo', pin: MOCK_PIN });
   await expect(page.getByTestId('beranda-screen')).toBeVisible();
   await page.goto('/dev/kit');
   await expect(page.getByTestId('kit-screen')).toBeVisible();
@@ -88,9 +89,9 @@ test('amount keypad, shorthand, step-up PIN and privacy mode', async ({ page }) 
     // Step-up PIN prompt: a wrong PIN keeps it open with an error, the right one closes it.
     await page.getByTestId('kit-step-up').click();
     await expect(page.getByTestId('step-up-sheet')).toBeVisible();
-    await page.getByTestId('step-up-pin').fill('111111');
+    await tapPin(page, 'step-up-pin', '111111');
     await expect(page.getByText('Kamu tidak punya akses untuk ini.')).toBeVisible();
-    await page.getByTestId('step-up-pin').fill('135790');
+    await tapPin(page, 'step-up-pin', MOCK_PIN);
     await expect(page.getByTestId('step-up-sheet')).toBeHidden();
     await expect(page.getByTestId('toast')).toContainText('OK');
   }

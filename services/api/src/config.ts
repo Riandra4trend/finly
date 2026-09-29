@@ -52,6 +52,10 @@ const Env = z.object({
   LLM_MODEL: z.string().optional(),
   /** Send push notifications through Expo's push service (social stream); in-app and socket delivery always work. */
   EXPO_PUSH_ENABLED: bool.default(false),
+  /** Sign in with Google (identity stream): comma-separated OAuth client IDs accepted as ID-token audiences. Empty = off. */
+  GOOGLE_CLIENT_IDS: z.string().default(''),
+  /** Sign in with Apple (identity stream): comma-separated bundle / Services IDs accepted as audiences. Empty = off. */
+  APPLE_CLIENT_IDS: z.string().default(''),
 });
 
 export type Config = z.infer<typeof Env> & { apiRoot: string };

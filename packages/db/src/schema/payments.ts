@@ -55,6 +55,10 @@ export const paymentMethods = pgTable(
     accountLast4: text('account_last4'),
     /** QRIS image file (kind qris_image). */
     qrisFileId: uuid('qris_file_id'),
+    /** Decoded QRIS payload exactly as scanned (encrypted; never modified). */
+    qrisPayloadEnc: text('qris_payload_enc'),
+    /** Tag 59 of the QRIS payload, when present (shown to the owner). */
+    qrisMerchantName: text('qris_merchant_name'),
     sortOrder: integer('sort_order').notNull().default(0),
     /** Increments when the account number or holder name changes (F6). */
     version: version(),

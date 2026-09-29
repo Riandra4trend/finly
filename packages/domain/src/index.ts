@@ -7,3 +7,6 @@ export * from './ids.ts';
 export * from './categories.ts';
 export * from './time.ts';
 export * as rational from './rational.ts';
+export * from './qris.ts';
+export * from './names.ts';
+export * from './proof.ts';

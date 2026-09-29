@@ -17,4 +17,5 @@ export const homeWidgets: HomeWidget[] = [
   { id: 'money.balances', order: 10, Component: lazy(() => import('@/features/money/HomeBalancesWidget')) },
   { id: 'money.month', order: 11, Component: lazy(() => import('@/features/money/HomeMonthWidget')) },
   { id: 'bills.debts', order: 30, Component: lazy(() => import('@/features/bills/HomeDebtsWidget')) },
+  { id: 'settlement.matches', order: 31, Component: lazy(() => import('@/features/settlement/MatchWidget')) },
 ];
