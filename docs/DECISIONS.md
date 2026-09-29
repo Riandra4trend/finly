@@ -1219,3 +1219,17 @@ The API outline marks every guarded operation `reauth`. `pnpm --filter @finly/ap
 **Alternatives considered.** The planned stack (needs services this machine lacks); SQLite (different SQL dialect from the target PostgreSQL); `pglite-socket` with a separate server process (more moving parts for no MVP benefit).
 
 **Sources.** None external.
+
+## ADR-072: MVP money model: transactions as roots plus adjustments, edits by supersede or reclassification
+
+**Status:** Accepted for the MVP build. **Date:** 2026-09-29.
+
+**Context.** F10 requires edits and deletes to post reversing or adjusting entries, refunds that net to zero with their purchase, and a list that shows every posting (manual, captured, bill, settlement) as a transaction. Defaults categories are editable per user (F11) but shared rows.
+
+**Decision.** A transaction is a root journal entry plus posted entries that adjust it (`adjusts_entry_id`); its type, amount and accounts are derived from the summed lines. Edits of amount, account, date, type or fee reverse the root and its adjustments and post a new root with `supersedes_entry_id`; a category change posts a reclassification at the original date (and moves linked refunds); notes, tags, merchant and attachment are annotations updated in place (ADR-058). Delete posts reversals; the 5-second undo is a client delay before the DELETE call. Per-user edits of default categories live in `category_overrides`. Manual creates are idempotent by a client id (`manual:<id>`), so the offline outbox cannot duplicate. The merchant directory matches whole words of curated brand aliases only and is skipped for transfers to people.
+
+**Consequences.** No posted line is ever updated; history is reconstructable from the chain. Editing a transaction changes its id (the API returns `supersededById` for the old one). Bill and settlement postings are read-only in Transaksi.
+
+**Alternatives considered.** Diff-only adjustment entries for every edit (cannot move a transaction between months); editing entries in place (breaks the ledger invariants).
+
+**Sources.** None external.
