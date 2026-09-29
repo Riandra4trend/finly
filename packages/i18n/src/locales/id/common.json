@@ -1,0 +1,78 @@
+{
+  "app": {
+    "name": "Finly",
+    "tagline": "Catat keuangan otomatis, patungan tanpa ribet"
+  },
+  "actions": {
+    "add": "Tambah",
+    "back": "Kembali",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "confirm": "Konfirmasi",
+    "continue": "Lanjut",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "delete": "Hapus",
+    "done": "Selesai",
+    "edit": "Ubah",
+    "retry": "Coba lagi",
+    "save": "Simpan",
+    "seeAll": "Lihat semua",
+    "share": "Bagikan",
+    "signOut": "Keluar"
+  },
+  "states": {
+    "loading": "Memuat…",
+    "empty": "Belum ada data",
+    "offline": "Kamu sedang offline",
+    "error": "Terjadi kesalahan",
+    "comingSoon": "Segera hadir"
+  },
+  "privacy": {
+    "mode": "Mode privasi",
+    "hidden": "Jumlah disembunyikan",
+    "tapToShow": "Ketuk untuk menampilkan jumlah"
+  },
+  "amount": {
+    "label": "Jumlah",
+    "placeholder": "0",
+    "keypad": "Papan angka",
+    "backspace": "Hapus satu angka",
+    "clear": "Hapus semua",
+    "thousand": "Tambah tiga nol",
+    "hint": "Bisa ketik 50rb atau 1,2jt"
+  },
+  "errors": {
+    "network": "Tidak bisa terhubung. Periksa koneksi internet kamu.",
+    "unknown": "Terjadi kesalahan. Coba lagi sebentar lagi.",
+    "validation_failed": "Periksa kembali isian kamu.",
+    "unauthenticated": "Sesi kamu berakhir. Silakan masuk lagi.",
+    "full_sign_in_required": "Demi keamanan, silakan masuk lagi.",
+    "forbidden": "Kamu tidak punya akses untuk ini.",
+    "recent_auth_required": "Masukkan PIN untuk melanjutkan.",
+    "device_not_trusted": "Perangkat ini belum disetujui.",
+    "feature_disabled": "Fitur ini sedang tidak tersedia.",
+    "account_suspended": "Akun kamu sedang dibekukan.",
+    "not_found": "Data tidak ditemukan.",
+    "version_conflict": "Data sudah diubah orang lain. Muat ulang lalu coba lagi.",
+    "request_in_progress": "Permintaan sebelumnya masih diproses.",
+    "invalid_state": "Tindakan ini tidak bisa dilakukan sekarang.",
+    "already_exists": "Data ini sudah ada.",
+    "idempotency_key_reused": "Permintaan ganda terdeteksi. Coba lagi.",
+    "otp_invalid": "Kode salah. Sisa {{attemptsRemaining}} percobaan.",
+    "otp_expired": "Kode sudah kedaluwarsa. Minta kode baru.",
+    "security_locked": "Demi keamanan, tindakan ini dikunci sementara setelah nomor HP atau email diganti.",
+    "pin_locked": "Terlalu banyak PIN salah. Coba lagi nanti.",
+    "payload_too_large": "Berkas terlalu besar.",
+    "unsupported_media_type": "Jenis berkas tidak didukung.",
+    "limit_exceeded": "Batas tercapai.",
+    "rate_limited": "Terlalu banyak percobaan. Coba lagi nanti.",
+    "internal_error": "Server sedang bermasalah. Coba lagi sebentar lagi.",
+    "unavailable": "Layanan sedang tidak tersedia. Coba lagi nanti."
+  },
+  "time": {
+    "justNow": "baru saja",
+    "today": "Hari ini",
+    "yesterday": "Kemarin"
+  }
+}

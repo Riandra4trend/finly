@@ -1,0 +1,78 @@
+{
+  "app": {
+    "name": "Finly",
+    "tagline": "Track money automatically, split bills without the hassle"
+  },
+  "actions": {
+    "add": "Add",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "copy": "Copy",
+    "copied": "Copied",
+    "delete": "Delete",
+    "done": "Done",
+    "edit": "Edit",
+    "retry": "Try again",
+    "save": "Save",
+    "seeAll": "See all",
+    "share": "Share",
+    "signOut": "Sign out"
+  },
+  "states": {
+    "loading": "Loading…",
+    "empty": "Nothing here yet",
+    "offline": "You are offline",
+    "error": "Something went wrong",
+    "comingSoon": "Coming soon"
+  },
+  "privacy": {
+    "mode": "Privacy mode",
+    "hidden": "Amount hidden",
+    "tapToShow": "Tap to show the amount"
+  },
+  "amount": {
+    "label": "Amount",
+    "placeholder": "0",
+    "keypad": "Number pad",
+    "backspace": "Delete one digit",
+    "clear": "Clear",
+    "thousand": "Add three zeros",
+    "hint": "You can type 50rb or 1,2jt"
+  },
+  "errors": {
+    "network": "Can't connect. Check your internet connection.",
+    "unknown": "Something went wrong. Please try again shortly.",
+    "validation_failed": "Please check what you entered.",
+    "unauthenticated": "Your session has ended. Please sign in again.",
+    "full_sign_in_required": "For your security, please sign in again.",
+    "forbidden": "You don't have access to this.",
+    "recent_auth_required": "Enter your PIN to continue.",
+    "device_not_trusted": "This device hasn't been approved yet.",
+    "feature_disabled": "This feature is currently unavailable.",
+    "account_suspended": "Your account is suspended.",
+    "not_found": "Not found.",
+    "version_conflict": "Someone else changed this. Reload and try again.",
+    "request_in_progress": "Your previous request is still being processed.",
+    "invalid_state": "This can't be done right now.",
+    "already_exists": "This already exists.",
+    "idempotency_key_reused": "Duplicate request detected. Please try again.",
+    "otp_invalid": "Wrong code. {{attemptsRemaining}} attempts left.",
+    "otp_expired": "The code has expired. Request a new one.",
+    "security_locked": "For your security, this is locked for a while after a phone or email change.",
+    "pin_locked": "Too many wrong PINs. Try again later.",
+    "payload_too_large": "The file is too large.",
+    "unsupported_media_type": "This file type isn't supported.",
+    "limit_exceeded": "Limit reached.",
+    "rate_limited": "Too many attempts. Try again later.",
+    "internal_error": "The server is having trouble. Please try again shortly.",
+    "unavailable": "The service is unavailable. Please try again later."
+  },
+  "time": {
+    "justNow": "just now",
+    "today": "Today",
+    "yesterday": "Yesterday"
+  }
+}

@@ -8,4 +8,8 @@ export const modules: FinlyModule[] = [
   (await import('./notifications/index.ts')).default,
   (await import('./files/index.ts')).default,
   (await import('./registry/index.ts')).default,
+  (await import('./friends/index.ts')).default,
+  (await import('./circles/index.ts')).default,
+  (await import('./invites/index.ts')).default,
+  (await import('./discovery/index.ts')).default,
 ];

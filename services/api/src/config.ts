@@ -50,6 +50,8 @@ const Env = z.object({
   LLM_API_KEY: z.string().optional(),
   LLM_BASE_URL: z.string().optional(),
   LLM_MODEL: z.string().optional(),
+  /** Send push notifications through Expo's push service (social stream); in-app and socket delivery always work. */
+  EXPO_PUSH_ENABLED: bool.default(false),
 });
 
 export type Config = z.infer<typeof Env> & { apiRoot: string };

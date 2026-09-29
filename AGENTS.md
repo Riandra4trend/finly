@@ -50,6 +50,10 @@ pnpm verify:affected             same, for packages changed against main and the
 pnpm turbo run typecheck:fast    TypeScript 7 `--noEmit` check in every package (not part of verify)
 pnpm --filter <package> test     one package's tests (vitest run)
 pnpm dev                         every package's dev script
+pnpm --filter mobile dev         Expo app on web, port 8081 (CI=1 for non-interactive); docs/MVP-app.md
+pnpm --filter mobile e2e         Playwright smoke on Expo web (API mocked; E2E_REAL_API=1 for a live API)
+pnpm --filter mobile lint | typecheck | test
+pnpm --filter @finly/i18n check  id and en locale files have the same keys
 ```
 
 ## Commands (planned)
@@ -58,7 +62,6 @@ These do not exist yet. Each task that adds one moves its line to Commands in it
 
 ```text
 pnpm stack:up | pnpm stack:down  local PostgreSQL, Valkey, Unleash, S3-compatible store, mail drop
-pnpm --filter @finly/mobile start           development build, not Expo Go
 pnpm --filter @finly/db db:generate | db:migrate | db:seed | db:check | db:reset
 pnpm --filter @finly/db test:rls | test:invariants
 pnpm --filter @finly/api openapi:emit | openapi:validate

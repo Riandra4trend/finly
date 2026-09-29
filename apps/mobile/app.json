@@ -1,0 +1,81 @@
+{
+  "expo": {
+    "name": "Finly",
+    "slug": "finly",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "finly",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "id.finly.app",
+      "icon": "./assets/expo.icon",
+      "supportsTablet": true,
+      "usesAppleSignIn": true
+    },
+    "android": {
+      "package": "id.finly.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A8A6C",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Finly",
+      "shortName": "Finly",
+      "lang": "id",
+      "themeColor": "#0A8A6C",
+      "backgroundColor": "#F6F7F9"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A8A6C",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-secure-store",
+      "expo-localization",
+      "expo-sqlite",
+      "expo-web-browser",
+      "expo-apple-authentication",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Finly memakai kamera untuk memindai struk dan kode QR.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Finly membuka galeri untuk memilih foto struk atau bukti transfer."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Finly memakai Face ID untuk membuka aplikasi dan mengonfirmasi tindakan penting."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A8A6C"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

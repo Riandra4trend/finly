@@ -44,7 +44,7 @@ packages/domain       @finly/domain      pure TS: money, allocation, split engin
 packages/validation   @finly/validation  zod DTOs shared by API and app (auth, bills, captures, circles, OCR, notifications, enums)
 packages/db           @finly/db          Drizzle schema (area files), PGlite runtime, schema bootstrap, reference data, test DB template
 services/api          @finly/api         Fastify API + Socket.IO + jobs + seeds
-apps/mobile           @finly/mobile      Expo app (mobile foundation stream)
+apps/mobile           @finly/mobile      Expo app (mobile foundation stream; app contract in docs/MVP-app.md)
 packages/i18n, packages/design-tokens, packages/api-client   (mobile foundation stream)
 tooling/tsconfig      @finly/tsconfig    strict tsconfig presets
 ```
@@ -56,7 +56,7 @@ Boundaries: `@finly/domain` has no dependencies and no I/O. The app never import
 | Command (repo root) | What it does |
 |---|---|
 | `pnpm install` | Install. New dependencies need a line in the stream's final report (licence, why) |
-| `pnpm dev` | Every package's `dev` script: API on http://localhost:4000 (watch mode) plus the app (added by the mobile foundation) |
+| `pnpm dev` | Every package's `dev` script: API on http://localhost:4000 (watch mode) plus the Expo app on web at http://localhost:8081 (`CI=1` for no prompts). App commands, layout and conventions: `docs/MVP-app.md` |
 | `pnpm seed` | Runs every seed step on the dev database. Stop `pnpm dev` first (PGlite allows one process; a lock file refuses a second one) |
 | `pnpm --filter @finly/api db:reset` | Deletes the dev database and stored files, recreates, seeds |
 | `pnpm test` | All tests (turbo, 2 packages at a time; vitest `--maxWorkers=2`) |
@@ -325,6 +325,8 @@ Each stream owns its module folder(s), its schema area(s), its app screens and i
 | capture-channels | F1 channels: Android notification listener module (Kotlin, verification deferred), share/paste text and screenshots (OCR), email forwarding (per-user address, dev inbound endpoint, Gmail confirmation), CSV/PDF statement import | `inbound`, `imports`, `share` | `capture.ts` (sources, inbound addresses, forwarding setups, imports) | `/capture/setup`, `/imports` |
 
 ## 10. App registries (owned by foundation-mobile)
+
+The full app contract (UI kit, data layer, placeholders, Playwright) is in `docs/MVP-app.md`.
 
 Append one entry per feature; never reorder others. The entry shape is defined at the top of each file.
 

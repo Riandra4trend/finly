@@ -1,0 +1,17 @@
+{
+  "name": "@finly/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Colors (light and dark), spacing, radius and type scale shared by Finly clients",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@finly/tsconfig": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
