@@ -13,6 +13,9 @@
 //    notification; voids another bill: obligations cancelled (reversals).
 // 11. Circle Saldo: nets equal the open obligations; the simplify preview keeps
 //    every net; "Lunasi semua" opens a pay sheet.
+// 11b. Fresh circle with simplify on (Budi owes Andi, Citra owes Budi): Budi
+//    previews and applies simplify in the Saldo tab; nets stay, one transfer
+//    Citra -> Andi remains, and Citra's "Lunasi semua" opens it.
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { useRealApi } from '../mockApi';
@@ -353,4 +356,76 @@ test('J11: circle Saldo equals open obligations; simplify keeps nets; Lunasi sem
     await expect(budi.getByTestId('settle-headline')).toBeVisible();
   }
   await closeAs(budi);
+});
+
+/** Publishes an equal split between the payer and one debtor in `circleId`, paid by `payer`. */
+async function publishPairBill(request: APIRequestContext, payer: Session, debtorUserId: string, circleId: string, name: string, totalMinor: number) {
+  const created = await ok<{ id: string }>(request, payer, 'POST', '/v1/bills', { circleId, title: name });
+  const bill = await ok<BillDetail>(request, payer, 'GET', `/v1/bills/${created.id}`);
+  const me = bill.participants.find((p) => p.userId === payer.user.id)!;
+  const other = bill.participants.find((p) => p.userId === debtorUserId)!;
+  expect(other, 'debtor is a participant of the circle bill').toBeTruthy();
+  // The payer's source account: without one the bill waits and its obligations are not simplified.
+  const context = await ok<{ accounts: { id: string; name: string }[] }>(request, payer, 'GET', '/v1/bills/context');
+  const saved = await ok<{ version: number }>(request, payer, 'PUT', `/v1/bills/${bill.id}/draft`, {
+    expectedVersion: bill.version,
+    title: name,
+    occurredAt: bill.occurredAt,
+    circleId,
+    splitMode: 'equal',
+    participants: [me, other].map((p) => ({ id: p.id, userId: p.userId })),
+    items: [{ id: crypto.randomUUID(), name: 'Martabak DEMO', unitPriceMinor: totalMinor }],
+    payers: [{ participantId: me.id, amountPaidMinor: totalMinor, ledgerAccountId: context.accounts[0]?.id }],
+  });
+  await ok(request, payer, 'POST', `/v1/bills/${bill.id}/publish`, { expectedVersion: saved.version });
+}
+
+test('J11b: simplify preview and apply in the UI keep every net; Lunasi semua opens the simplified pay sheet', async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const andiS = await session(request, 'andi');
+  const budiS = await session(request, 'budi');
+  const citraS = await session(request, 'citra');
+  const [a, b, c] = [andiS.user.id, budiS.user.id, citraS.user.id];
+
+  // A fresh circle with simplify on: Budi owes Andi 30.000 and Citra owes Budi 30.000.
+  const circle = await ok<{ id: string }>(request, andiS, 'POST', '/v1/circles', {
+    name: `Simplify J11 ${uniq()}`,
+    type: 'friends',
+    settings: { simplifyDebts: true },
+    memberIds: [b, c],
+  });
+  const circleId = circle.id;
+  await publishPairBill(request, andiS, b, circleId, `Pair AB ${uniq()}`, 6_000_000);
+  await publishPairBill(request, budiS, c, circleId, `Pair BC ${uniq()}`, 6_000_000);
+
+  type Balances = { parties: { key: string; netMinor: number }[]; debts: { fromKey: string; toKey: string; amountMinor: number }[]; simplify: { improves: boolean; canApply: boolean; beforeCount: number; afterCount: number } };
+  const before = await ok<Balances>(request, budiS, 'GET', `/v1/circles/${circleId}/balances`);
+  const net = (x: Balances, id: string) => x.parties.find((p) => p.key === `user:${id}`)?.netMinor ?? 0;
+  expect([net(before, a), net(before, b), net(before, c)]).toEqual([3_000_000, 0, -3_000_000]);
+  expect(before.simplify).toMatchObject({ improves: true, canApply: true, beforeCount: 2, afterCount: 1 });
+
+  // Budi previews and applies in the Saldo tab.
+  const budi = await openAs(browser, request, 'budi', `/circles/${circleId}?tab=lifecycle.balances`);
+  await expect(budi.getByTestId('balances-tab')).toBeVisible();
+  await budi.getByTestId('balances-simplify-preview').click();
+  await expect(budi.getByTestId('balances-simplify-sheet')).toBeVisible();
+  await expect(budi.getByTestId('balances-simplify-nets')).toBeVisible();
+  await expect(budi.getByTestId('balances-simplify-after')).toContainText('Rp 30.000');
+  await budi.getByTestId('balances-simplify-apply').click();
+  await expect(budi.getByTestId('balances-simplify-sheet')).toBeHidden();
+  await closeAs(budi);
+
+  const after = await ok<Balances>(request, budiS, 'GET', `/v1/circles/${circleId}/balances`);
+  expect([net(after, a), net(after, b), net(after, c)], 'nets unchanged by simplify').toEqual([3_000_000, 0, -3_000_000]);
+  expect(after.debts, 'one transfer left: Citra -> Andi').toEqual([expect.objectContaining({ fromKey: `user:${c}`, toKey: `user:${a}`, amountMinor: 3_000_000 })]);
+
+  // Citra: Lunasi semua -> pay sheet to Andi for 30.000.
+  const citra = await openAs(browser, request, 'citra', `/circles/${circleId}?tab=lifecycle.balances`);
+  await expect(citra.getByTestId('balances-my-net-amount')).toHaveText('Rp 30.000');
+  await citra.getByTestId('balances-settle-all').click();
+  await expect(citra.getByTestId('balances-settle-all-sheet')).toBeVisible();
+  await citra.getByTestId('balances-settle-open-0').click();
+  await expect(citra).toHaveURL(/\/settle\//);
+  await expect(citra.getByTestId('settle-headline')).toContainText('Bayar Rp 30.000 ke Andi');
+  await closeAs(citra);
 });

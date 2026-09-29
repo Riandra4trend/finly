@@ -135,10 +135,9 @@ test('J1+J2: new user onboarding with BCA, expense, transfer with fee, edit, del
   expect(byName('GoPay').balanceMinor, 'GoPay = 100.000 + 200.000').toBe(30_000_000);
   const summary = await ok<{ month: { spendMinor: number } }>(request, s, 'GET', '/v1/money/summary');
   // The transfer principal is never spending; the fee is a bank-fee expense.
-  expect([5_000_000, 5_250_000], `month spend ${summary.month.spendMinor}`).toContain(summary.month.spendMinor);
+  expect(summary.month.spendMinor, 'month spend = expense 50.000 + transfer fee 2.500').toBe(5_250_000);
   await page.goto('/beranda');
-  await expect(page.getByTestId('home-month-spend')).not.toHaveText('Rp 250.000');
-  await expect(page.getByTestId('home-month-spend')).not.toHaveText('Rp 252.500');
+  await expect(page.getByTestId('home-month-spend')).toHaveText('Rp 52.500');
 
   // The list shows both; the transfer row reads as a transfer.
   await page.getByTestId('tab-transaksi').click();
