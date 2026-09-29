@@ -45,6 +45,8 @@ const Env = z.object({
   DB_RESET_ON_DESTRUCTIVE_CHANGE: bool.default(true),
   /** Domain for per-user inbound email addresses (capture-channels stream). */
   INBOUND_EMAIL_DOMAIN: z.string().default('inbound.finly.local'),
+  /** Days the encrypted raw text of a capture is kept before only structured data remains (F1, capture-core). */
+  CAPTURE_RAW_RETENTION_DAYS: z.coerce.number().int().min(0).max(30).default(7),
   /** Optional LLM extraction provider (off by default; receipts/capture streams). */
   LLM_PROVIDER: z.enum(['off', 'anthropic', 'openai-compatible']).default('off'),
   LLM_API_KEY: z.string().optional(),

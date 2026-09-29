@@ -1247,3 +1247,17 @@ The API outline marks every guarded operation `reauth`. `pnpm --filter @finly/ap
 **Alternatives considered.** Local PIN hash on the device (weak against offline guessing, no server-side lockout); biometric step-up by trusting the client (no API enforcement).
 
 **Sources.** None external.
+
+## ADR-074: MVP receipt OCR: tesseract.js in the API process and a rule-based parser
+
+**Status:** Accepted for the MVP build (receipts stream). **Date:** 2026-09-29.
+
+**Context.** F3 needs receipt photos read into items, charges and totals with boxes for the review, as an async job with progress and cancel, without training or hosting models (MVP profile) and without an ML service (ADR-032 is out of scope overnight). The build machine has no GPU, Docker or Redis.
+
+**Decision.** OCR with tesseract.js 7 (Indonesian + English LSTM `best_int` data from the `@tesseract.js-data` npm packages, cached under `FINLY_DATA_DIR/tessdata`) in one worker thread of the API process, one recognition at a time, stopped after 60 s idle. sharp prepares images (orientation, width, greyscale, contrast), checks quality (Laplacian variance, size, brightness) and stitches the photos of a long receipt. Scans run in an in-process queue (`ocr_jobs` + `receipt_extractions`, re-queued after a restart by the `receipts-ocr` job). Parsing is deterministic rules with per-field confidence and reconciliation against the printed total; the output is zod-validated. An LLM provider is optional behind `LLM_PROVIDER` (off by default), gets OCR text only, and is used only when the rules do not reconcile. The review list uses the bill draft's shapes, so the app writes it with the bills stream's `PUT /v1/bills/:id/draft`.
+
+**Consequences.** Works offline from any third party and runs in tests (real OCR of the DEMO images, about 55 s). A scan uses one CPU core for a few seconds and about 150 MB while the worker lives. Accuracy on real, crumpled or thermal-faded receipts is unmeasured; corrections are stored (`receipt_extractions.corrections`) for later measurement. Production would move OCR to the ML service or a worker process and add a document scanner on device.
+
+**Alternatives considered.** PaddleOCR or docTR in a Python service (better accuracy, but a new service and model downloads overnight); a cloud OCR or vision LLM by default (sends receipts to a third party, needs keys); OCR in the browser (large downloads on low-bandwidth phones).
+
+**Sources.** tesseract.js and sharp documentation (package READMEs).
