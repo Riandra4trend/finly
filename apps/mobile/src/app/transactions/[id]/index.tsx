@@ -5,7 +5,7 @@
 import { useT } from '@finly/i18n/react';
 import type { CategoryView, TransactionDetail } from '@finly/validation';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -26,10 +26,15 @@ export default function TransactionDetailScreen() {
   const { t } = useT('money');
   const query = useTransaction(id);
   const successor = query.data?.status === 'void' ? query.data.supersededById : null;
+  const focused = useIsFocused();
 
+  // A superseded version redirects to its successor, but only while this screen
+  // is focused: router.replace acts on the focused route, so redirecting from
+  // underneath the edit screen would replace the edit screen instead and the
+  // edit screen's back() would then pop to this stale version.
   useEffect(() => {
-    if (successor) router.replace(`/transactions/${successor}`);
-  }, [successor]);
+    if (successor && focused) router.replace(`/transactions/${successor}`);
+  }, [successor, focused]);
 
   return (
     <Screen title={t('detail.title')} back="/transaksi" testID="tx-detail-screen" onRefresh={() => query.refetch()}>

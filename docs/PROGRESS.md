@@ -1,5 +1,95 @@
 # Progress
 
+## MVP overnight build (2026-09-29)
+
+**Result.** The MVP of P1 to P5 is built and merged on `build/overnight` (head `99f3a60` before this docs commit). It was built under the MVP profile (`docs/MVP.md`, ADR-071), which the product owner chose on 2026-09-28: no chat, no Flip or other payment handoff, and payment-method sharing per circle only. All 15 main journeys pass against the real API on Expo web, and the 363 critical tests pass. How to run it: `README.md`.
+
+### Streams and merges
+
+Each stream was built on its own branch and merged into `build/overnight` with `--no-ff`. Every conflict was in an append-only list (the module, validation, seed and job indexes, the app registries) or in this log, and each was resolved by keeping both sides.
+
+| Stream | What it built | Merge | Notes |
+|---|---|---|---|
+| foundation-api, foundation-app | Domain, validation and DB packages, Fastify API core, Expo app shell | `fc31c31`, `dafbdd3`, `2c61bd4` | See the task log below |
+| social (F2 without chat, F7) | Friends, blocks, circles, invites, contact discovery, notification center | `9442c1f` | No conflicts, no fix needed |
+| money (F10, F11) | Accounts, transactions, categories, Beranda widgets | `de0138e` | ADR-072 |
+| bills (F3, F4, F8) | Drafts, split modes, self-claim, publish, Piutang/Utang, Patungan tab | `a2681f9` | Removed an unused eslint-disable in `circleTabs.ts` |
+| settlement (F4, F5 without Flip, F6) | Payment methods, per-circle sharing, pay sheet, mark paid, confirm, cash, Traktir, reminders | `026d3e1` | Lockfile regenerated |
+| identity (F9) | PIN, lock, step-up, devices, onboarding, contact change, Google/Apple sign-in (off) | `4b1a5e9` | Follow-ups: `2b34551` (block screenshots while a full number is shown), `840b5dc` and `19a1d8c` (specs use the new onboarding and PIN pad), `a35b0b7` (three bugs that predated the merge: the invite page stuck on "Memuat…", mark paid opening a second screen, and the claim checkbox state on web). ADR-073 |
+| lifecycle (F3 step 9, F7 balances, F8 edits, F21) | Edit and void published bills, declines, circle Saldo, simplification, "Lunasi semua", guest links | `e70001c` | No duplicate routes |
+| receipts (F3 capture) | tesseract.js OCR, receipt scans, Indonesian receipt parser, review, offline queue | `bdce234` | Its ADR was renumbered from 073 to ADR-074 |
+| capture-core (F1, F11) | `@finly/parsers`, capture ingest, Review Inbox, auto-confirm rules, sources, simulator | `9307909` | Home widgets `receipts.queue` and `capture.health` share order 21 (harmless) |
+| capture-channels (F1 channels, F10 balance check) | Inbound email, CSV/PDF import, balance check, Android capture module (not compiled), capture setup | `6d21035` | No conflicts. ADR-075 |
+
+After the merges: `c6ec867` added the journey suite, `f07502c` fixed the money detail screen after an edit (below), and `99f3a60` added J11b and tightened J2.
+
+### Journey results
+
+Playwright on Expo web (`apps/mobile/e2e/journeys`) against the real API after a fresh `db:reset`: **15/15 passed in 5.2 minutes** (J1 and J2 run in one test). Round 1 had one soft failure (J2), which was fixed by `f07502c`. The same suite passed 14/14 before the round-2 additions.
+
+| Journey | Result |
+|---|---|
+| J1 New user: phone OTP, onboarding (profile, username, 18+, PIN twice, goals), BCA with Rp 1.000.000 | pass |
+| J2 Expense 50rb, transfer with fee, balances, month spend exactly Rp 52.500, edit to 65.000, delete with undo | pass |
+| J3 Friend request by username, accept, block keeps Budi out of a circle, unblock | pass |
+| J4 Circle, invite link and QR, second user joins, activity feed | pass |
+| J5 Bank method shared with a circle: member sees it masked and in full only after step-up (403 without); non-member gets 404 and never the number | pass |
+| J6 Itemized bill (3 items, service 5%, PB1 10%, discount): total Rp 103.500, shares 51.750, 20.700 and 31.050; publish; Piutang/Utang exact | pass |
+| J7 Pay sheet, reveal with PIN, copy, mark paid with proof, payer confirms (Lunas); Traktir posts both sides | pass |
+| J8 Edit a published bill's price with a reason (adjustments and notification); void another (reversals, obligations cancelled) | pass |
+| J9 DEMO receipt through OCR, review, "Pakai untuk tagihan", publish | pass |
+| J10 Two sessions self-claim at the same time; every claim kept, live updates | pass |
+| J11 Circle Saldo equals the open obligations; simplify preview keeps every net; "Lunasi semua" opens the pay sheet | pass |
+| J11b Simplify applied in the UI (Budi owes Andi 30k, Citra owes Budi 30k, so Citra owes Andi 30k) | pass |
+| J12 Guest link signed out: share, masked details, "Tandai sudah bayar" notifies the payer; anonymous bill read is 401 | pass |
+| J13 Simulated notification, Review Inbox, confirm; the same transaction by inbound email is not duplicated; auto-confirm rule | pass |
+| J14 CSV import with mapping and preview; "Saldo tidak cocok" then Sesuaikan; re-import adds 0 | pass |
+| J15 Notification center, Ingatkan, Mode privasi, PIN lock after a background timeout | pass |
+
+### Critical tests and other checks
+
+- `pnpm install` up to date; `pnpm typecheck` 10/10 tasks.
+- `pnpm test --force`: 8/8 tasks, **363 tests**:
+  - `@finly/api` 180 in 19 files: money, ledger postings, bill publish and settlement, bill changes, payment-method visibility, OTP, PIN, step-up and security lock, capture dedupe, inbound email, imports and balance check, receipt OCR and parser, social.
+  - `@finly/domain` 75 (money arithmetic, split allocation).
+  - `@finly/parsers` 62 (capture parsers and dedupe).
+  - `@finly/mobile` 24, `@finly/tsconfig` 11, `@finly/validation` 4, `@finly/api-client` 4, `@finly/db` 3.
+- **Ledger audit.** PGlite was queried directly after the journey run. Of 88 journal entries (83 posted, 5 void), none is unbalanced per currency, none has a zero-amount line, and every posted entry has lines.
+- **API log.** 0 error-level lines. A grep found no account numbers, phones, names, amounts or captured text. The only 4xx responses were the expected negative checks, plus 401s while the app refreshed a cached access token.
+- **Mobile.** `tsc --noEmit` and eslint on `e2e/journeys` are clean.
+
+### Fix during verification
+
+J2 (`f07502c`): after editing a transaction, the detail screen showed the old version. The detail redirected to the new version while the edit screen was still on top, so the redirect replaced the edit screen instead. The redirect now waits until the detail screen has focus, and the edit screen puts the new version in the query cache.
+
+### Known issues (non-blocking)
+
+- **Receipts.** A nested `<button>` in the receipt review rows makes React DOM warn, and Expo's dev error toast covers the footer on web. It is cosmetic and appears only in development.
+- **Test harness.** The journey session cache lives in `apps/mobile/test-results/`, which Playwright clears at every run, so the whole directory must be run together. The limit of 10 OTPs per destination per day allows about 10 full runs; then run `db:reset`.
+- **Bills.** "Ubah tagihan" still shows on cancelled bills.
+- **Feed.** The feed uses generic wording for `circle.simplified` and `circle.pair_consolidated`.
+- **API.** POST routes answer 400 for an invalid body before checking the session.
+- **Web accessibility.** Some chips and checkboxes still use `accessibilityState`, which react-native-web ignores.
+- **Settings order.** The settings sections `money.settings` and `payment-methods` both use order 20.
+- **Native not verified.** Nothing native has been run on a device: the Kotlin notification listener, background sync (none yet), an encrypted on-device queue (not encrypted yet), biometrics, screenshot blocking, camera QR scanning, push and the share sheet. The build commands are in `README.md` and `docs/MVP-app.md`.
+
+### Provisional decisions
+
+- The split engine uses the calculation order in ADR-033 until the spec's §7 and its worked example are restored (GAP-002).
+- Payment methods are shared per circle only, and members see full numbers only after step-up. Guests are not members and see masked details; the payer can send their own details with "Bagikan info rekening" (step-up).
+- A payer who has not chosen a paying account gets no ledger entry until they choose one, and their bill is left out of debt simplification.
+- Only DEMO parser templates, DEMO email senders (`demo-bank.example`) and DEMO statement layouts exist (GAP-045). Real sources use the low-confidence fallback reader, and unverified mail is never auto-confirmed.
+- `LLM_PROVIDER` is off by default. OCR is tesseract.js, and parsing uses rules only.
+- The design ADRs are simplified for the MVP in these decisions: ADR-071 (stack), ADR-072 (money), ADR-073 (identity), ADR-074 (receipts), ADR-075 (capture channels). ADR-021 still means development builds only; Expo Go is untested.
+
+### Next steps
+
+1. Product owner: try the MVP with the DEMO accounts (`README.md`) and answer GAP-001 (the missing spec sections) and GAP-002 (§7 split example), then check the split engine against the restored example.
+2. Build and test on Android with SDK 36 and JDK 17 (the notification module, biometrics, push, camera). Then add WorkManager background sync and on-device queue encryption.
+3. Collect consented real bank and e-wallet samples (notifications, emails, statements) to write verified templates (GAP-045).
+4. Fix the known UI issues above: the receipt review nested button, "Ubah tagihan" on cancelled bills, the feed wording and the web accessibility states.
+5. Before production: real OTP, push and email providers, KMS keys, PostgreSQL with RLS, and the P8 hardening backlog in `tasks/`. Also decide whether P6/P7 (budgets, goals, reports, reminders) come next.
+
 ## Current state
 
 - Repository has no commits or application code. The only source document is `docs/SPEC.md`.
@@ -20,6 +110,7 @@
   - `tasks/plan.md`: phases P0 to P8, 78 slices, checkpoints and the definition of done.
   - `tasks/todo.md` and `tasks/todo/P0-foundations.md` to `tasks/todo/P8-launch-hardening.md`: 611 S/M tasks, 521 todo and 90 blocked on GAP ids.
   - `AGENTS.md`: rewritten as the single agent rules file (ADR-001) with the pinned stack, planned commands, layout, conventions, boundaries, gap policy and document pointers.
+- 2026-09-29: the MVP of P1 to P5 is built, merged on `build/overnight` and verified. See "MVP overnight build (2026-09-29)" above. The rest of this section and "Next" below describe the planning state from before the build.
 
 ## Next
 
@@ -54,3 +145,5 @@
 - 2026-09-29 MVP receipts stream (branch `mvp/receipts`; F3 capture, processing and review, generic OCR): API modules `ocr` (`POST /v1/ocr/text`, tesseract.js ind+eng with local traineddata, sharp preprocessing, boxes in upload pixels) and `receipts` (photo upload with a quality check and duplicate hint, scan jobs in an in-process queue with progress, cancel, retry, "notify when done" and restart recovery via the `receipts-ocr` job, multi-photo stitching with overlap removal, rule-based Indonesian receipt parser with per-field confidence and reconciliation, optional LLM behind `LLM_PROVIDER`, review autosave). App: `/bills/<id>/scan` (camera, gallery, web drag and drop, up to 5 photos, retake prompt, progress), `/receipts/<id>` (zoomable image with overlays linked to the editable list, bills' item/charge/discount sheets, reconciliation badge, "Pakai untuk tagihan" via `PUT /v1/bills/:id/draft`), offline capture queue, Beranda widget "Struk". Five DEMO receipts rendered with sharp. Hand-over: `docs/MVP-receipts.md`, ADR-074. Verified: `tsc --noEmit` (api, validation, db, i18n, mobile), mobile eslint on the new files and the spec, i18n parity, vitest `parser.test.ts` (42), `receipts.test.ts` (9, real OCR of every DEMO image), `llm.test.ts` (2) and the full API suite (123 tests, 12 files), and the API on :4105 with an endpoint script (sign-in, upload, scan with progress, review draft, bill draft total Rp 109.500 matching the receipt, two-photo receipt with notification, duplicate, cancel, active list, `/v1/ocr/text`, 401 without a token; nothing captured in the server log). Deferred: Playwright `e2e/receipts.spec.ts` for the verifier; native camera and the offline queue's file storage on devices; document scanner (edge detection) and pinch zoom.
 - 2026-09-29 MVP capture-core stream (branch `mvp/capture-core`, F1 steps 1-2 and 5-10, F11 prediction order): `@finly/parsers` (Indonesian normalizers for amounts, dates with Indonesian months and direction words; zod parser templates with named-group regexes and their interpreter; heuristic extractor with low confidence; dedupe fingerprint and same-transaction matching; DEMO sources, templates and fixtures only, GAP-045), API modules `captures` (`POST /v1/captures:batch` with allowlist, paused channels, idempotency and encrypted raw text with retention; events and raw text), `review-inbox` (views by day with confidence, confirm with edits or links to a bill payment or an existing entry, bulk confirm, ignore, merge, undo, auto-confirm rules for verified captures only, learning of account mappings and category/transfer rules, rule offers, captured-balance check), `capture-rules`, `sources` (versioned registry release with verified packages only, "Yang kami baca", pause/resume, listener health, "Hapus data mentah"), enrichment in SPEC order (account mapping, own-account transfer pairs and top-ups, fees, bill link, settlement match, existing entry, merchant normalization, `predictCategory`), a retention job and a DEMO seed. App: `/review`, `/review/<id>`, `/capture/transparency`, `/capture/transparency/rules`, the dev-only `/capture/simulate` running the same on-device pipeline, Beranda widgets (Review Inbox count, capture health) and an Akun section; hand-over in `docs/MVP-capture.md`. Verified: tsc (parsers, validation, db, api, mobile), mobile eslint, i18n parity, vitest parsers (62) and the whole API suite (89 incl. 10 capture tests, 11 after the last fix: notification + email = one entry, own-account transfer never spending, replay, allowlist, paused channel, unverified email never auto-confirmed, undo and re-confirm), and the API on :4108 with a script exercising every capture endpoint (no captured text or amounts in the server log). Playwright `e2e/capture-core.spec.ts` (real API) written for the verifier. Deferred: native verification of the registry file cache; signed registry releases, template sample donation and the opt-in AI fallback.
 - 2026-09-29 MVP capture-channels stream (branch `mvp/capture-channels`, merged `mvp/capture-core` for `@finly/parsers`, `ingestCandidates` and the on-device pipeline; F1 channels, §3.1-3.4, F9 step 6, F10 balance check): API modules `inbound-email` (per-user rotatable address, raw-MIME webhook with a shared secret and an Amazon SES SNS-action adapter, development .eml upload, mailparser + mailauth 7.1.0 with DKIM/ARC re-verification, registry sender allowlist with a DEMO `.example` domain outside production, unverified mail never auto-confirmed, raw mail encrypted and purged after 7 days, forwarding-confirmation detection behind a default-off flag), `imports` (CSV with a guessed and user-confirmed column mapping saved as per-bank presets, PDF via pdfjs-dist with the password used in memory only, one-to-one reconciliation against posted entries and pending captures, idempotent commit, closing balance), `balance-check` (time-aware "Saldo tidak cocok" with Sesuaikan/Abaikan for captures and statements), `capture-setup` (notification-capture consent records), job `inbound-email-retention`, schema area `capture-channels.ts`. Android: local Expo module `apps/mobile/modules/notification-capture` (Kotlin NotificationListenerService with allowlist-first filtering, app-private queue, requestRebind, low-RAM detection, self-test notification, config plugin; optional via `requireOptionalNativeModule`). App: `/capture/setup` (+ `android`, `email`, `screenshot`), `/imports`, `/imports/<id>`, Beranda widget (listener stopped, Saldo tidak cocok), Akun section, i18n `capture-setup`; hand-over `docs/MVP-capture-channels.md`, ADR-075. Verified: tsc (db, validation, parsers, api, mobile), mobile eslint, i18n parity, the whole API suite (127 tests incl. 15 inbound-email and 10 import/balance-check critical tests), the config plugin's manifest mod, and the API on :4109 (after merging build/overnight) with scripts covering every new endpoint (35 checks) plus the screenshot chain (a rendered DEMO notification through `POST /v1/ocr/text`, the parsers and `POST /v1/captures:batch`), with no captured text, amounts or addresses in the server log. Playwright `apps/mobile/e2e/capture-channels.spec.ts` (real API) written for the verifier. Deferred: compiling and device-testing the Kotlin module (Android SDK/JDK), WorkManager background sync, iOS Share Extension and App Intents (Xcode), SES S3 action and SNS signature checks, verified bank sender domains and statement layouts (GAP-045).
+- 2026-09-29 MVP bills stream (branch `mvp/bills`, F3 create/split/publish, F4 views, F8 rows 1, 2 and 10), merged as `a2681f9` (not logged at merge time): drafts with equal, custom, percentage and by-item splits, charges and discounts per bill, self-claim with row-level claims over REST and Socket.IO, publish (obligations, one balanced entry per user, the source entry of "Split tagihan ini" reversed, notifications and circle activity), Patungan tab, bill editor and published view, Beranda Piutang/Utang, circle tab "Tagihan"; hand-over `docs/MVP-bills.md`. Verified at merge: typecheck, lint, all tests, seed, and a live check that a bill made from a transaction leaves the account balance unchanged.
+- 2026-09-29 MVP verification and docs: journey suite `apps/mobile/e2e/journeys` (`c6ec867`, `99f3a60`), fix `f07502c`, 15/15 journeys and 363 tests pass, ledger audit clean; `README.md` written. Details in "MVP overnight build (2026-09-29)" above.
