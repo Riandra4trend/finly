@@ -21,4 +21,5 @@ export const settingsSections: SettingsSection[] = [
   { id: 'identity.profile', order: 10, Component: lazy(() => import('@/features/identity/ProfileSettingsSection')) },
   { id: 'identity.security', order: 11, Component: lazy(() => import('@/features/identity/SecuritySettingsSection')) },
   { id: 'capture.settings', order: 30, Component: lazy(() => import('@/features/capture/SettingsSection')) },
+  { id: 'capture-setup.settings', order: 31, Component: lazy(() => import('@/features/capture-setup/SettingsSection')) },
 ];
