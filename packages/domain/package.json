@@ -1,0 +1,21 @@
+{
+  "name": "@finly/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure domain logic: money, allocation, split engine, settlement plans and ledger posting rules (no I/O)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "typecheck:fast": "tsc7 --noEmit",
+    "test": "vitest run --maxWorkers=2"
+  },
+  "devDependencies": {
+    "@finly/tsconfig": "workspace:*",
+    "fast-check": "^4.10.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

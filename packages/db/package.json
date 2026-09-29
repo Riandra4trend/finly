@@ -1,0 +1,29 @@
+{
+  "name": "@finly/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Drizzle schema, PGlite runtime and schema bootstrap (server only)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "typecheck:fast": "tsc7 --noEmit",
+    "test": "vitest run --maxWorkers=2"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.8",
+    "@finly/domain": "workspace:*",
+    "@finly/validation": "workspace:*",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.3"
+  },
+  "devDependencies": {
+    "@finly/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

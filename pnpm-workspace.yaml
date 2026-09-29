@@ -1,0 +1,32 @@
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+  - tooling/*
+
+# Supply-chain controls (THREAT_MODEL M-080, ADR-003, fact S4-02). Never lower
+# them globally; T-P0-007 defines the dated exception for security releases.
+
+# A version must be published for at least a day (minutes) before it resolves.
+minimumReleaseAge: 1440
+
+# Dependency lifecycle scripts run only for packages listed here. Add each entry
+# with a comment giving the reason. An unreviewed build fails the install.
+allowBuilds:
+  # esbuild (via drizzle-kit, MVP schema bootstrap): reviewed and not run. Its
+  # postinstall only validates the binary, which the @esbuild/<platform>
+  # optional dependency already provides.
+  esbuild: false
+strictDepBuilds: true
+
+# Transitive dependencies may not come from git or tarball URLs.
+blockExoticSubdeps: true
+
+# One version of each shared tool for every package; packages declare them with
+# "catalog:" (ADR-003, ADR-070). typescript is the authoritative 6.0.x compiler.
+# TypeScript 7 is pinned only in tooling/tsconfig, which provides `tsc7`.
+catalog:
+  '@types/node': 24.19.0
+  typescript: 6.0.3
+  vite: 8.3.1
+  vitest: 5.0.2

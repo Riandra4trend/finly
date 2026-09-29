@@ -1,0 +1,34 @@
+{
+  "name": "finly",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.5.1+sha512.e3f305bc784a2bc89f5ad3b6138889470fae8d2af5f36b61216ec91c2c3d64089775f9de38aac331044ea40f245cb0d5666392dfdf65824e1907ef6a2c62de5f",
+  "engines": {
+    "node": "^24.15.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.5.1",
+      "onFail": "error"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "^24.15.0",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "test": "turbo run test --concurrency=2",
+    "typecheck": "turbo run typecheck",
+    "seed": "pnpm --filter @finly/api seed",
+    "verify": "turbo run typecheck lint test build",
+    "verify:affected": "turbo run typecheck lint test build --affected"
+  },
+  "devDependencies": {
+    "turbo": "2.11.4",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

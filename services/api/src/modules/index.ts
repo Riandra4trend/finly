@@ -1,0 +1,11 @@
+// Route module registry: append one line per module; never reorder others (docs/MVP.md).
+import type { FinlyModule } from '../core/module.ts';
+
+export const modules: FinlyModule[] = [
+  (await import('./health/index.ts')).default,
+  (await import('./auth/index.ts')).default,
+  (await import('./me/index.ts')).default,
+  (await import('./notifications/index.ts')).default,
+  (await import('./files/index.ts')).default,
+  (await import('./registry/index.ts')).default,
+];
