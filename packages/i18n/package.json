@@ -16,8 +16,8 @@
     "check": "node src/check.ts"
   },
   "dependencies": {
-    "i18next": "^26.4.2",
-    "react-i18next": "^17.0.15"
+    "i18next": "^26.4.4",
+    "react-i18next": "^17.0.16"
   },
   "peerDependencies": {
     "react": "*"
