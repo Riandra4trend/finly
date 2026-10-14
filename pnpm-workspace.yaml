@@ -33,7 +33,7 @@ blockExoticSubdeps: true
 # "catalog:" (ADR-003, ADR-070). typescript is the authoritative 6.0.x compiler.
 # TypeScript 7 is pinned only in tooling/tsconfig, which provides `tsc7`.
 catalog:
-  '@types/node': 24.19.0
+  '@types/node': 26.6.5
   typescript: 6.0.3
   vite: 8.3.1
   vitest: 5.0.2
