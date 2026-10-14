@@ -301,5 +301,34 @@
     "email": "Email forwarding",
     "shot": "Screenshot or text",
     "imports": "Import a bank statement"
+  },
+  "errors": {
+    "balance_check_not_found": "This balance check is no longer available.",
+    "confirmation_not_found": "No forwarding confirmation email has arrived yet.",
+    "import_already_done": "This file was already imported.",
+    "import_empty": "The file is empty.",
+    "import_file_missing": "The uploaded file is no longer available. Upload it again.",
+    "import_needs_mapping": "Choose which columns hold the date and the amount first.",
+    "import_no_rows_found": "No transactions were found in this file.",
+    "import_not_csv": "Columns can only be mapped for CSV files.",
+    "import_not_found": "This import no longer exists.",
+    "import_not_previewed": "Check the preview before importing.",
+    "import_preset_not_found": "This saved bank format no longer exists.",
+    "pdf_password_invalid": "Wrong PDF password.",
+    "pdf_password_required": "This PDF is password protected. Enter its password.",
+    "pdf_unreadable": "This PDF can't be read. Try the CSV version of your statement.",
+    "unsupported_import_format": "Use a bank statement in CSV or PDF format.",
+    "raw_mime_required": "Choose an email file (.eml) first.",
+    "invalid_webhook_secret": "The email forwarding secret is wrong.",
+    "invalid_sns_message": "The forwarded email notification couldn't be read."
+  },
+  "connect": {
+    "title": "Record bank payments automatically",
+    "body": "QRIS payments and transfers from supported banks are read from your bank notifications or emails. With your rules Finly records them by itself; the rest waits for you in the Review Inbox.",
+    "bodyUnverified": "Notifications from bank apps on Android go to the Review Inbox for you to check. Automatic recording and bank emails follow once each bank's format is verified.",
+    "notifications": "Bank notifications",
+    "email": "Bank emails",
+    "reviewPending_one": "Open the Review Inbox ({{count}} to check)",
+    "reviewPending_other": "Open the Review Inbox ({{count}} to check)"
   }
 }

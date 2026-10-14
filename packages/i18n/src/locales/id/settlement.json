@@ -298,6 +298,7 @@
     "nothing_to_acknowledge": "Tidak ada yang perlu dicatat.",
     "invalid_capture_candidate": "Transfer yang terdeteksi tidak cocok lagi.",
     "occurred_at_in_future": "Waktu transfer tidak boleh di masa depan.",
-    "security_locked": "Demi keamanan, perubahan rekening dikunci 24 jam setelah nomor HP atau email diganti."
+    "security_locked": "Demi keamanan, perubahan rekening dikunci 24 jam setelah nomor HP atau email diganti.",
+    "obligation_has_no_debtor": "Utang ini tidak terhubung ke siapa pun, jadi tidak bisa dilunasi."
   }
 }

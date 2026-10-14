@@ -5,7 +5,7 @@
 // capture is queued on the device and processed later.
 import { isApiError, NetworkError } from '@finly/api-client';
 import { useT } from '@finly/i18n/react';
-import { RECEIPT_MAX_PAGES, type ReceiptPhoto, type ReceiptScan } from '@finly/validation';
+import { RECEIPT_MAX_PAGES, type ReceiptAiProvider, type ReceiptPhoto, type ReceiptScan } from '@finly/validation';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
@@ -14,7 +14,7 @@ import { newIdempotencyKey } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { Badge, Button, Card, confirm, Icon, IconButton, Text, toast, useTheme } from '@/ui';
 
-import { isSupportedPhoto, receiptsApi, type LocalPhoto } from './api';
+import { isSupportedPhoto, receiptsApi, useReceiptEngine, type LocalPhoto } from './api';
 import { pickPhotos, takePhoto, useDropZone } from './capture';
 import { enqueueCapture } from './queue';
 
@@ -37,9 +37,13 @@ export interface CaptureStepProps {
 
 let photoCounter = 0;
 
+/** Who reads the photos when the server uses AI (an OpenAI-compatible host is named generically). */
+const AI_PROVIDER_NAMES: Partial<Record<ReceiptAiProvider, string>> = { gemini: 'Google Gemini', anthropic: 'Anthropic Claude' };
+
 export function CaptureStep({ billId, onStarted, onQueued }: CaptureStepProps) {
   const { t } = useT('receipts');
   const { colors, spacing, radius } = useTheme();
+  const engine = useReceiptEngine();
   const [photos, setPhotosState] = useState<PhotoEntry[]>([]);
   const photosRef = useRef<PhotoEntry[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -187,6 +191,17 @@ export function CaptureStep({ billId, onStarted, onQueued }: CaptureStepProps) {
           </Text>
         </View>
       </Card>
+
+      {engine.data?.mode === 'ai' ? (
+        <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }} testID="receipt-ai-notice">
+          <Icon name="sparkles-outline" size={18} color="info" />
+          <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+            {engine.data.provider && AI_PROVIDER_NAMES[engine.data.provider]
+              ? t('capture.aiNotice', { provider: AI_PROVIDER_NAMES[engine.data.provider] })
+              : t('capture.aiNoticeGeneric')}
+          </Text>
+        </View>
+      ) : null}
 
       {photos.length > 0 ? (
         <View style={{ gap: spacing.sm }}>

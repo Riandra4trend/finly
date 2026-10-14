@@ -4,7 +4,25 @@
     "transaksi": "Transactions",
     "patungan": "Split bills",
     "circle": "Circles",
-    "akun": "Account"
+    "akun": "Account",
+    "dompet": "Wallet",
+    "catat": "Record",
+    "aktivitas": "Activity",
+    "laporan": "Reports"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "tagline": "Money & split bills",
+    "newTransaction": "Record transaction",
+    "newBill": "New split bill",
+    "review": "Review Inbox",
+    "reviewShort": "Review",
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {{count}} unread",
+    "record": "Record",
+    "recordHint": "Record spending, income, a transfer or a split bill",
+    "social": "With friends",
+    "more": "More"
   },
   "beranda": {
     "greeting": "Hi, {{name}}",
@@ -59,5 +77,16 @@
   "notFound": {
     "title": "Page not found",
     "home": "Back to Home"
+  },
+  "shortcuts": {
+    "title": "Features",
+    "patungan": "Split bills",
+    "patunganHint": "Split bills and shared costs",
+    "circle": "Circles & friends",
+    "circleHint": "Groups, friends and invites",
+    "review": "Review Inbox",
+    "reviewHint": "Transactions from notifications or emails to check",
+    "transactions": "All transactions",
+    "transactionsHint": "Search, filter and edit many at once"
   }
 }

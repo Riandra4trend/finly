@@ -16,6 +16,7 @@ import {
 } from '@finly/validation';
 import { and, eq, ne } from 'drizzle-orm';
 import { authOf, requireAuth, requireStepUp } from '../../core/auth.ts';
+import { clientIp } from '../../core/client-ip.ts';
 import { blindIndex } from '../../core/crypto.ts';
 import { db, type DbOrTx } from '../../core/db.ts';
 import { errors, isUniqueViolation } from '../../core/errors.ts';
@@ -93,7 +94,7 @@ export default defineModule({
         if (!me) throw errors.notFound('user_not_found');
         if ((channel === 'phone' ? me.phone : me.email) === destination) throw errors.conflict('contact_unchanged');
         if (await destinationTaken(channel, destination, userId)) throw errors.conflict('contact_taken');
-        return issueOtpChallenge({ channel, destination, ip: request.ip, installationId: installationIdOf(request), purpose: 'contact_change', userId });
+        return issueOtpChallenge({ channel, destination, ip: clientIp(request), installationId: installationIdOf(request), purpose: 'contact_change', userId });
       },
     );
 

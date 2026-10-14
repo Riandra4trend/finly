@@ -136,7 +136,7 @@ export function parseAmountToken(raw: string): number | null {
 function normalizeText(text: string): string {
   return (
     text
-      .replace(/[–—−]/g, '-')
+      .replace(/[\u2013\u2014\u2212]/g, '-')
       .replace(/\s+/g, ' ')
       // "Rp 35.000" / "Rp. 35.000" / "IDR 35.000" → one token
       .replace(/\b(rp\.?|idr)\s+(?=[\d(-])/gi, 'Rp')

@@ -1,0 +1,23 @@
+{
+  "title": "Activity",
+  "search": "Search transactions",
+  "calendar": "{{month}} calendar",
+  "weekdays": {
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat",
+    "sun": "Sun"
+  },
+  "today": "today",
+  "hasActivity": "has transactions",
+  "expense": "Spending",
+  "income": "Income",
+  "showOnly": "Show only {{label}}",
+  "dayTotal": "Total {{amount}}",
+  "empty": "No transactions in this period yet.",
+  "loadMore": "Load more",
+  "dayFilterClear": "Transactions on {{day}} · Show the whole month"
+}

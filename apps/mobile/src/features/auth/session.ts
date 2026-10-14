@@ -6,9 +6,12 @@ import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 
 import { auth } from '@/lib/api';
+import { log } from '@/lib/log';
+import { LOG_EVENT } from '@/lib/logEvent';
+import { errorFields } from '@/lib/logRecord';
 import { queryClient } from '@/lib/queryClient';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
-import { readPersistedSession, useAuthStore } from '@/stores/auth';
+import { markSessionLoaded, readPersistedSession, useAuthStore } from '@/stores/auth';
 
 /** The OTP challenge in progress between the sign-in and verify screens. */
 interface OtpFlowState {
@@ -35,12 +38,18 @@ export const useOtpFlow = create<OtpFlowState>()((set) => ({
 /** Restores the saved session on app start and refreshes the profile. */
 export async function bootstrapSession(): Promise<void> {
   const store = useAuthStore.getState();
-  const persisted = await readPersistedSession();
+  let persisted: Awaited<ReturnType<typeof readPersistedSession>> = null;
+  try {
+    persisted = await readPersistedSession();
+    if (persisted) useAuthStore.setState({ tokens: persisted.tokens, user: persisted.user });
+  } finally {
+    // Requests made while the app started may go out now (with the tokens, if any).
+    markSessionLoaded();
+  }
   if (!persisted) {
     store.markSignedOut();
     return;
   }
-  useAuthStore.setState({ tokens: persisted.tokens, user: persisted.user });
   if (persisted.user) useAuthStore.setState({ status: 'signedIn' });
   try {
     const me = await auth.me();
@@ -49,6 +58,7 @@ export async function bootstrapSession(): Promise<void> {
   } catch (error) {
     // Offline with a cached profile: stay signed in. Otherwise start over.
     const rejected = error instanceof ApiError && (error.status === 401 || error.status === 403);
+    log.warn(LOG_EVENT.SESSION_REFRESH_FAILED, { ...errorFields(error), signedOut: rejected || !useAuthStore.getState().user });
     if (rejected || !useAuthStore.getState().user) await useAuthStore.getState().clear();
   }
 }
@@ -64,8 +74,9 @@ export async function completeSignIn(session: AuthSession): Promise<void> {
 export async function signOut(): Promise<void> {
   try {
     await auth.logout();
-  } catch {
+  } catch (error) {
     // Best effort: the local session is removed either way.
+    log.debug(LOG_EVENT.SIGN_OUT_REQUEST_FAILED, errorFields(error));
   }
   await useAuthStore.getState().clear();
 }

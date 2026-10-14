@@ -58,7 +58,8 @@
     "bulkDone": "{{count}} transactions updated",
     "bulkSkipped": "{{count}} skipped (cannot be changed here)",
     "clearFilters": "Clear filters",
-    "accountFilter": "Account: {{name}}"
+    "accountFilter": "Account: {{name}}",
+    "total": "Total"
   },
   "filters": {
     "title": "Filter transactions",
@@ -283,7 +284,9 @@
     "unarchived": "Account restored",
     "record": "Add transaction",
     "recent": "Recent transactions",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "purpose": "Label (optional)",
+    "purposePlaceholder": "For example: Main account, Savings"
   },
   "home": {
     "balances": "Balances",
@@ -340,6 +343,72 @@
     "registry_kind_mismatch": "Choose a bank for bank accounts and an e-wallet for e-wallets.",
     "registry_entry_not_found": "Bank or e-wallet not found.",
     "attachment_not_found": "Photo not found.",
-    "rule_not_found": "Rule not found."
+    "rule_not_found": "Rule not found.",
+    "account_id_taken": "This account couldn't be created. Please try again."
+  },
+  "months": {
+    "1": "January",
+    "2": "February",
+    "3": "March",
+    "4": "April",
+    "5": "May",
+    "6": "June",
+    "7": "July",
+    "8": "August",
+    "9": "September",
+    "10": "October",
+    "11": "November",
+    "12": "December"
+  },
+  "monthPicker": {
+    "title": "Choose a month",
+    "current": "This month"
+  },
+  "auto": {
+    "marker": "Automatic",
+    "notification": "Recorded automatically from a notification",
+    "email": "Recorded automatically from an email",
+    "from": {
+      "notification": "From a notification",
+      "email": "From an email"
+    },
+    "fromShort": {
+      "notification": "Notification",
+      "email": "Email"
+    },
+    "rule": {
+      "notification": "Recorded automatically from a notification by your rule",
+      "email": "Recorded automatically from an email by your rule"
+    },
+    "reviewed": "Confirmed in the Review Inbox"
+  },
+  "sheet": {
+    "title": "Details",
+    "category": "Category",
+    "accountIn": "Receiving account",
+    "accountOut": "Paying account",
+    "accounts": "Accounts",
+    "time": "Transaction time",
+    "location": "Payment location",
+    "openMaps": "Open map",
+    "more": "More details",
+    "rowLabel": "{{label}}: {{value}}"
+  },
+  "location": {
+    "title": "Payment location (optional)",
+    "useCurrent": "Use my current location",
+    "locating": "Finding your location…",
+    "denied": "Location permission was denied. You can still type the place.",
+    "unavailable": "Device location is not available here. Type the place or its coordinates.",
+    "name": "Place name",
+    "namePlaceholder": "For example: Kopi Senja",
+    "address": "Address (optional)",
+    "coordinates": "Coordinates (optional)",
+    "coordinatesPlaceholder": "-6.1950, 106.8227",
+    "coordinatesInvalid": "Write coordinates like -6.1950, 106.8227",
+    "remove": "Remove location",
+    "fromDevice": "From your device location",
+    "map": "Map of {{place}}",
+    "privacy": "The location is stored with this transaction only and is never shared."
   }
 }

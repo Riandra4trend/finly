@@ -81,6 +81,15 @@ This log records the engineering decisions behind the Finly plan, as §0.4 requi
 | ADR-069 | Workspace toolchain as installed | Accepted |
 | ADR-070 | TypeScript compilers, tsconfig presets and the shared vitest config | Accepted |
 | ADR-071 | MVP build profile: Fastify, PGlite, in-process jobs, source-only TypeScript packages | Accepted (MVP) |
+| ADR-072 | MVP money model: transactions as roots plus adjustments, edits by supersede or reclassification | Accepted (MVP) |
+| ADR-073 | MVP identity: server-side PIN lockout, device-bound biometric step-up, resumable onboarding | Accepted (MVP) |
+| ADR-074 | MVP receipt OCR: tesseract.js in the API process and a rule-based parser | Accepted (MVP); the fallback engine since ADR-076 |
+| ADR-075 | MVP capture channels: provider-agnostic email intake with in-house DKIM, reconciling statement import, time-aware balance check | Accepted (MVP) |
+| ADR-076 | Receipt scanning with a hosted vision-language model, tesseract.js as the fallback | Accepted (MVP) |
+| ADR-077 | Responsive app shell and the web build on Vercel | Accepted (MVP); amended by ADR-078 and ADR-079 |
+| ADR-078 | MVP hosting: the web app on Cloudflare, the API on a DigitalOcean Droplet behind a Cloudflare Tunnel | Accepted (MVP) |
+| ADR-079 | The redesign: dark-first theme, five-destination navigation, a month report and an optional payment location | Accepted (MVP) |
+| ADR-080 | Verified capture templates come from a redacted, consented sample corpus | Accepted (MVP) |
 
 ## Where the spec conflicts in VERIFIED_FACTS.md are resolved
 
@@ -1275,3 +1284,204 @@ The API outline marks every guarded operation `reauth`. `pnpm --filter @finly/ap
 **Alternatives considered.** Provider-specific inbound parsing (Postmark/SendGrid/Mailgun) with their verdicts only (data leaves Indonesia, fact INF-03, and verdicts differ); parsing on the listener in Kotlin (duplicates the TypeScript interpreter before a shared conformance corpus exists); posting imports through the Review Inbox (the preview already is the review; duplicates are prevented by reconciliation).
 
 **Sources.** Facts LIB-01, INF-03, android-10-nls-lowram-rebind, android-11-sensitive-notifications, android-12-play-prominent-disclosure, android-19-oem-background-killing in `docs/research/VERIFIED_FACTS.md`.
+
+## ADR-076: Receipt scanning with a hosted vision-language model, tesseract.js as the fallback
+
+**Status:** Accepted for the MVP build (supersedes ADR-074's choice of OCR as the only engine; ADR-074's pipeline stays). **Date:** 2026-10-09.
+
+**Context.**
+- The product owner reported that receipt scanning is "really bad" and asked for the best model for scanning bills, one that works from the apps and from a website hosted on Vercel.
+- tesseract.js plus regex rules (ADR-074) misreads crumpled, faded and angled thermal receipts, and its accuracy was never measured.
+- F3 asks for "open-source AI", and GAP-004 (models, licences, hosting) is open.
+- Vercel cannot host GPU models, so whatever model reads the photos must be called over HTTPS from the API.
+- Evidence, 2026-10-08/09 (ML-01 to ML-05):
+  - Roboflow's OCR eval (preliminary, no receipt or Indonesian set):
+    - Claude Opus 5.5: 79.9% overall, 94.1% structured JSON.
+    - Gemini 3.7 Flash: 78.8% and 90.6%, at about $0.010 and 10 s per sample.
+    - Gemini 3.8 Flash: the same score, but 80 s and $0.036.
+  - Only Gemini documents normalized boxes (`box_2d`, 0–1000), which the review uses to highlight lines.
+  - The best open-weight candidate is Qwen3.6-27B (Apache-2.0), served by OpenAI-compatible hosts.
+
+**Decision.**
+- **Provider switch:** `RECEIPT_AI_PROVIDER` (off by default) adds a vision-model engine in `services/api/src/modules/receipts/vision.ts`. When configured, it is the primary engine; when it is off, misconfigured or fails, the scan falls back to tesseract plus rules (and the optional text LLM), so every scan finishes.
+- **Providers**, all called with raw `fetch`, like `llm.ts`, with no new dependency:
+  - `gemini`: `generateContent` with `responseJsonSchema`; default model `gemini-3.7-flash`, the best accuracy per cost and the only one with documented boxes.
+  - `anthropic`: Messages API with `output_config.format`; default `claude-opus-5-5`, the most accurate. Its boxes are not used, and Anthropic's server-side refusal fallback is enabled.
+  - `openai-compatible`: chat completions with strict `json_schema` and a `json_object` retry. This covers the open-weight Qwen3.6-27B on DeepInfra or OpenRouter, the Vercel AI Gateway and Gemini's OpenAI-compatible endpoint.
+- **Request:** one request per scan with every normalized photo in order, and a system prompt for Indonesian receipts that treats the photos as untrusted data.
+- **Reply schema:** one JSON Schema built in code for every provider: closed objects, all properties required, no numeric constraints.
+- **Reply handling:** the reply is validated with zod, clamped and mapped to `ParsedReceipt` (`source: 'vision'`):
+  - boxes are mapped onto the stitched review image;
+  - uncertain lines and arithmetic mismatches are flagged "Cek lagi";
+  - tax-inclusive handling matches the rules.
+- **Escalation:** `RECEIPT_AI_ESCALATION_MODEL` is called once when the reply does not add up to the printed total.
+- **Progress and cancel:** progress creeps while the request runs, and a cancel aborts it within about 1.5 s. No database transaction is held across the call.
+- **Logs:** error codes only.
+- **Disclosure:** `GET /v1/receipts/engine` reports `{ mode, provider }`. The scan screen uses it to tell users that photos go to that AI provider, and the review shows a "Dibaca AI" badge.
+
+**Consequences.**
+- Expected accuracy is close to the best available models, at about $0.010 per sample with Gemini 3.7 Flash (ML-03). Its price doubles on 2027-01-01 (ML-01).
+- While AI is on, the API does not run tesseract for scans, so it uses less CPU and memory. A scan takes about as long as the provider call: 6–10 s per sample in Roboflow's measurements of the defaults.
+- Receipt photos leave Indonesia for the provider. Use a paid tier that does not train on inputs (ML-05, partially verified) and record the provider in the cross-border transfer register; product decides under GAP-004.
+- Nothing was called live: there are no keys on this machine, so the schema dialect each provider accepts, real accuracy, box quality and latency are unverified until a key is set. The tests stub `fetch`.
+- Before choosing a provider for production, run a bake-off on consented Finly receipts and CORD (ML-06).
+
+**Alternatives considered.**
+- Better OCR alone (PaddleOCR-VL, docTR): still needs the rule parser, plus a Python or GPU service.
+- Self-hosting Qwen3.6-27B: best for data residency, but it needs a GPU host, not Vercel. The `openai-compatible` provider can point at a vLLM server later.
+- The Vercel AI SDK: idiomatic on Vercel, but a new dependency, and every provider is reachable with `fetch` already.
+- Dedicated receipt APIs (Mistral OCR, Document AI): not compared in the same eval.
+- On-device models in the browser: small models extract fields far worse, and the downloads are too large for low-bandwidth phones.
+
+**Sources.** Facts ML-01 to ML-06 in `docs/research/VERIFIED_FACTS.md`.
+
+## ADR-077: Responsive app shell and the web build on Vercel
+
+**Status:** Accepted for the MVP build; amended by ADR-078 (hosting) and ADR-079 (navigation). **Date:** 2026-10-09.
+
+**Context.** The product owner reported that the layout is not dynamic, especially on phones, and asked for a website that fits any device and can be hosted on Vercel. On Expo web the findings were:
+- At 320–393 px the amount field (`AmountInput`, a `flex: 1` `<input>` without `min-width: 0`) kept the browser's intrinsic input width, about 366 px at the title size. "Catat transaksi", transaction edit, the Review Inbox detail and the receipt review were pushed sideways and clipped. An audit of 54 routes at 320, 360 and 393 px found no other horizontal overflow.
+- The bottom tab bar squeezed its labels and cut their descenders.
+- `html, body { height: 100% }` let mobile browser bars cover the tab bar.
+- Tablets and desktop showed the phone layout stretched: a 640 px column, a full-width bottom tab bar, and sheets sliding up from the bottom of a 1600 px window.
+
+**Decision.**
+- **Window classes:** compact below 600 px (phones: bottom tabs, bottom sheets), medium from 600 px (a side rail), expanded from 1024 px (a labelled side navigation).
+  - Tokens `breakpoints`, `contentWidths` (form 640, content 820, wide 1180) and `sideNavWidths` (88, 248) live in `@finly/design-tokens`; `useLayout()` is in the UI kit.
+- **Navigation:** the side navigation renders in the root layout beside the root Stack, so pushed screens keep it.
+  - It shows for signed-in screens except sign-in, onboarding, lock, public links and dev tools.
+  - `openSection()` dismisses pushed screens (`router.dismissTo`) before switching tab.
+  - The tabs layout hides its tab bar on medium and expanded windows. Phones keep the bottom tabs, now 68 pt tall so labels fit.
+- **`Screen`:**
+  - takes `width` (form, content, wide), with wider gutters and titles on wide windows;
+  - applies the bottom inset when the tab bar is hidden;
+  - wraps its body in a `KeyboardAvoidingView` on iOS;
+  - on desktop, puts a scrolling screen's footer inline after the content; sticky footers elsewhere are capped at 420 px and right-aligned on tablets and desktop.
+- **Sheets and hover:** `Sheet` presents bottom sheets as dialogs from medium up. Buttons, rows and tappable cards show hover states on the web.
+- **Two-pane layouts on wide windows:** Beranda widgets in two columns (a column hint per widget), the receipt review with the photo beside the list, the bill editor with a live per-person summary, and sign-in with a brand panel.
+- **Small fixes:** text inputs in rows get `minWidth: 0`; review rows stop nesting a button inside a button; the Transaksi add button is phone-only, because wider windows have it in the side navigation.
+- **Web template:**
+  - `apps/mobile/public/index.html` sizes the app to the dynamic viewport (`100dvh`) and sets `viewport-fit=cover` and `interactive-widget=resizes-content`;
+  - a web app manifest and Finly icons make the site installable on phones.
+- **Vercel:** the root `vercel.json` hosts the static Expo web export (amended by ADR-078: Cloudflare Workers static assets serve it at `finly.weaveward.com`, and `vercel.json` stays as an alternative).
+  - Build: install `@finly/mobile` and its workspace packages, then `expo export --platform web` to `apps/mobile/dist`.
+  - Routing and headers: a single-page rewrite, immutable caching of hashed bundles, and basic security headers.
+  - The project is deployed from the repository root, not `apps/mobile`, because a Vercel root directory cannot read files outside itself and the app imports `packages/*`.
+  - pnpm 12 needs Corepack (`ENABLE_EXPERIMENTAL_COREPACK=1`); Vercel itself supports pnpm 6 to 10.
+  - `EXPO_PUBLIC_API_URL` is set at build time.
+- **API hosting:** the API stays off Vercel. It keeps state in PGlite on disk and runs Socket.IO and in-process jobs, so it needs a Node host with a persistent volume. The web origin goes into the API's `CORS_ORIGINS` and `PUBLIC_APP_URL`.
+
+**Consequences.**
+- One codebase serves phones, tablets and desktop web, and feature screens and registry widgets get the new shell without changes.
+- Not verified on devices: the rail on native tablets and the iOS keyboard handling. There is no Xcode or Android SDK on this machine, and Android edge-to-edge keyboard insets need a device check.
+- The Vercel configuration has not been deployed from this machine.
+- Moving the API onto Vercel would need four replacements: PostgreSQL instead of PGlite, a hosted realtime service instead of Socket.IO, cron-triggered functions instead of in-process jobs, and object storage instead of local files.
+
+**Alternatives considered.**
+- Tabs with `tabBarPosition: 'left'`: covers tab screens only, so pushed screens would lose navigation.
+- A separate Next.js web app (ADR-049): out of the MVP scope, and it means two UI codebases.
+- Deploying with `apps/mobile` as the Vercel root directory: it cannot read the workspace packages.
+- Keeping one phone column on every screen size: the reported problem.
+
+**Sources.**
+- Vercel documentation:
+  - <https://vercel.com/docs/project-configuration>
+  - <https://vercel.com/docs/package-managers>
+  - <https://vercel.com/docs/builds/configure-a-build> (Corepack, Root Directory)
+- Expo Router 57.0.23 type definitions (`dismissTo`, `canDismiss`).
+- `@expo/cli` 57.0.27 `webTemplate` (`public/index.html`).
+
+## ADR-078: MVP hosting: the web app on Cloudflare, the API on a DigitalOcean Droplet behind a Cloudflare Tunnel
+
+**Status:** Accepted for the MVP build; amends ADR-077 (where the web build is hosted). **Date:** 2026-10-12.
+
+**Context.**
+- The product owner holds the domain `weaveward.com` on Cloudflare and asked for Finly to be deployed there
+- The web app is a static Expo export (`web.output: "single"`), which Cloudflare Workers static assets serve with a single-page fallback
+- The API cannot run on Cloudflare Workers, and Cloudflare Containers and DigitalOcean App Platform keep no disk across sleeps or deploys: PGlite and the stored files live on disk, Socket.IO holds long-lived connections and jobs run on timers inside the process (ADR-071)
+- The API has one OTP provider, `dev`, which production mode refuses (ADR-045, GAP-043), so a hosted copy runs in development mode, where any phone number signs in with a fixed code
+
+**Decision.**
+- **Web app:** `finly.weaveward.com`, an assets-only Worker (`apps/mobile/wrangler.jsonc`) that serves `apps/mobile/dist` with the single-page fallback and no `workers.dev` or preview URLs. `apps/mobile/public/_headers` sets the security headers, a Content-Security-Policy that names the API origin, and `X-Robots-Tag: noindex, nofollow`; `robots.txt` disallows every crawler
+- **API:** the image from `services/api/Dockerfile` on a DigitalOcean Droplet, with `FINLY_DATA_DIR` on an attached Volume. `docker-compose.droplet.yml` runs it next to `cloudflared`, which connects outwards to a Cloudflare Tunnel published as `finly-api.weaveward.com`, so no inbound port is open and `TRUST_CF_CONNECTING_IP=true` is safe
+- **Private until a real OTP provider exists:** one Cloudflare Access application covers both hostnames and admits only the owner's accounts. The API runs with `NODE_ENV=development`, `LOG_LEVEL=info`, `DB_RESET_ON_DESTRUCTIVE_CHANGE=false` and generated secrets (`.env.droplet.example`)
+- **Deploys:** the web app with `make web-deploy` or the manual Deploy web workflow, both running wrangler from the repository root; the API by building the image on the Droplet, tagged with the root version
+- The procedure is in `docs/operations/deployment.md`
+
+**Consequences.**
+- Nothing is reachable without an Access login, which also keeps crawlers out while the zone admits AI crawlers for the company site
+- The web client has to send credentials on its API calls for the API hostname's Access cookie to reach the API; until it does, the app cannot reach the API through Access
+- Backups are Volume snapshots taken with the API stopped, because Droplet backups do not include Volumes
+- A schema change that removes a table or column stops the API on the Droplet instead of recreating the database
+- ADR-020 (AWS) stays the production target. Moving the API to a platform without a persistent disk needs managed Postgres and object storage first
+- Not deployed from this repository yet
+
+**Alternatives considered.**
+- Vercel for the website (ADR-077): `vercel.json` stays as an alternative, but Vercel does not read `_headers`, and the zone and Access are on Cloudflare
+- Cloudflare Pages for the website: it would serve the same export, but an assets Worker can later gain a script (for example one that forwards API calls with an Access service token) without a second project
+- Proxied DNS to a reverse proxy on the Droplet: it opens an inbound port that has to be locked to Cloudflare's addresses, which the tunnel avoids
+- DigitalOcean App Platform or Cloudflare Containers for the API: no persistent disk (above)
+
+**Sources.**
+- The documentation pages listed under Sources in `docs/operations/deployment.md`, checked on 2026-10-12
+
+## ADR-079: The redesign: dark-first theme, five-destination navigation, a month report and an optional payment location
+
+**Status:** Accepted for the MVP build; amends ADR-077 (navigation). **Date:** 2026-10-14.
+
+**Context.**
+- The product owner asked for the web app and the mobile app to follow six reference screens: Beranda, Dompet, Aktivitas, the transaction detail, and Laporan as bars and as a donut. They show a dark theme, a floating tab bar with a "+" button in the middle, a month report and a payment location with a map preview
+- Reports (F12 to F15) are outside the MVP, but Laporan, the Beranda income and spending cards and the Aktivitas calendar need one month's totals per category and a comparison with last month
+- Transactions had no location, and the request rules out paid map services
+- Circle and Patungan had their own tabs, and the reference bar has room for five places only
+
+**Decision.**
+- **Theme:** dark first (`DEFAULT_THEME` in `apps/mobile/src/stores/ui.ts`; Preferensi still offers light and system). The colours sampled from the reference screens live in `packages/design-tokens` (the `ink`, `sky`, `navy`, `mint` and `rose` palette entries, and the chart, card gradient, monogram and map colours) and reach screens through `useTheme()`, never inline. Large money figures use the light `hero` (38/400) and `figure` (30/500) text styles. The tokens are split by kind (`palette.ts`, `colors.ts`, `data-colors.ts`, `scales.ts`). The native splash screen and the Android adaptive icon use the dark background (`#111315`), and notifications the light scheme's primary blue (`#2566D6`), which reads on light and dark notification shades. `userInterfaceStyle` stays `automatic`: Preferensi > Tema offers "Ikuti sistem", which needs the system appearance, and `dark` would pin it. Text inputs set `keyboardAppearance` from the app's theme, so the iOS keyboard matches the dark default
+- **Navigation:** phones show Beranda, Dompet, Catat (the floating "+", which opens the record sheet), Aktivitas and Laporan. The tab navigator keeps Transaksi, Patungan, Circle and Akun as hidden routes with their URLs unchanged. Tablets and desktop use the side navigation with the same destinations, the record action, Patungan, Circle, the Review Inbox and Notifikasi. Beranda has shortcuts to Patungan, Circle, the Review Inbox and Impor. The tablet rail ends with Akun, as the desktop sidebar ends with the user row. The tab pages use two columns from a content width of 760 px (`TWO_COLUMN_MIN_CONTENT` in `apps/mobile/src/ui/layout.ts`): from 848 px with the rail and from 1024 px with the labelled side navigation
+- **Copy:** the new screens use the app's "kamu" register ("Keuanganmu", "Ringkasan analisismu siap", "aturanmu"), where the reference screens say "Keuangan Anda" and "Ringkasan analisis Anda siap". Counts have `_one` and `_other` keys in both locales, and a label is one interpolated message, never two translations joined in code
+- **Capture marker:** an entry from a notification or an email says "Otomatis" only when one of the user's auto-confirm rules recorded it (`TransactionView.autoConfirmed`, which follows later edits), and "Dari notifikasi" or "Dari email" when the user confirmed it in the Review Inbox. Pending captures are "transaksi dari notifikasi atau email", never "tercatat"
+- **Charts:** the donut draws each category as a ring-sector path with slightly rounded corners and a gap (`apps/mobile/src/features/reports/donutGeometry.ts`), so a small share keeps an arc shape, and a share smaller than the gap keeps a sliver
+- **Transaction detail:** a transparent modal route over the screen it came from: a bottom sheet on phones, a dialog on tablets and a right-hand panel on desktop
+- **Month report:** `GET /v1/reports/month?month=YYYY-MM` reads posted ledger lines in the user's timezone: totals per kind, categories with subcategories rolled into their parent, shares in basis points that sum to 10000 (largest remainder), the change against last month (up to the same moment while the month runs, the whole month for a past month), and per-day sums and counts for the calendar. Refunds and deletions net out because a reversal copies its original instant
+- **Payment location:** an annotation on `journal_entries` (`location_lat`, `location_lng`, `location_name`, `location_address`, `location_source` = device or manual), added by the additive schema bootstrap (`docs/MVP.md` 6.2), which `packages/db/src/migration.test.ts` checks against a database from before the change. It never touches journal lines, follows an edit to the new version, is removed with `location: null`, and is never logged. The device position is read only when the user taps "Pakai lokasi saat ini": the browser's geolocation on the web, and `expo-location` (MIT, the SDK 57 version from Expo's `bundledNativeModules.json`) with the when-in-use permission on Android and iOS. Its config plugin adds no background, "always" or motion permission
+- **Map preview:** drawn on the device from the coordinates with react-native-svg (deterministic streets and blocks per place) and a link that opens the place on OpenStreetMap; no tiles, no API key and no paid service
+- **Accounts:** an optional `purpose` label ("Rekening Utama", "Tabungan") for the Dompet cards and list. Bank and e-wallet badges are neutral monograms or icons with the name beside them, never logo artwork or trademarks
+- **Money summary:** `weekChangeMinor` (net worth now minus 7 days ago) for "dari minggu lalu"
+
+**Consequences.**
+- Light mode still works, but the redesign was tuned for dark
+- A native build now declares the location permission (`ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` on Android, `NSLocationWhenInUseUsageDescription` on iOS), which store listings and data-safety forms must state. Native location capture is unverified until a device build exists
+- Budgets, trends and exports stay out of scope
+- Deliberate departures from the reference screens: a day's total keeps its sign (the net of the day), the "vs bulan lalu" pills colour rising spending as negative and rising income as positive, Beranda keeps the Patungan and Circle shortcuts, Total Saldo keeps the privacy eye, and the copy says "kamu" where the references say "Anda"
+
+**Alternatives considered.**
+- A map SDK or a static map API: paid or keyed, and it sends the coordinates to a third party
+- A separate location table: one optional annotation per entry does not need one
+- Keeping Patungan and Circle in the bottom bar: the reference bar has five places
+
+## ADR-080: Verified capture templates come from a redacted, consented sample corpus
+
+**Status:** Accepted for the MVP build. **Date:** 2026-10-14.
+
+**Context.**
+- Recording QRIS and transfer payments automatically needs templates for the real banks' and e-wallets' notifications and emails. Only DEMO templates exist (GAP-045), and SPEC §0.5 forbids guessed formats, packages and sender domains
+- A template can only be shown to be right against real samples, and a sample carries personal data until it is redacted
+- `releaseTemplates()` served the DEMO templates outside production and nothing in production, so a verified template had nowhere to go, and the reference-data seed never updated an existing capture source, so a newly verified sender domain would not reach a running database
+
+**Decision.**
+- `@finly/parsers` gets a sample format (`CorpusSample`: source, channel, package or DKIM-verified sender domain, the redacted text, a consent reference, any made-up long numbers and the expected fields), a redaction scan (`findUnredacted`: numbers of ten or more digits, also when single spaces or hyphens group them, after dates and times are set aside; Indonesian phone numbers; email addresses outside `.example`) and `checkSample`, which runs a sample through the real `parseCapture` pipeline and requires the named template, every expected field and the auto-confirm confidence (`AUTO_CONFIRM_MIN_CONFIDENCE`, now shared with the Review Inbox)
+- `VERIFIED_TEMPLATES` (`src/verified.ts`) and `VERIFIED_SAMPLES` (`src/samples.ts`, imported only by the corpus test) start empty. The corpus test fails a verified template without samples and a sample its template misreads
+- The corpus tooling is the separate entry point `@finly/parsers/corpus`, and the samples `@finly/parsers/samples`, so neither ships in the phone bundle. `sourceMismatches` checks templates and samples against the capture sources' verified identifiers, and an API test (`verified-sources.test.ts`) runs it against `CAPTURE_SOURCE_SEED`: a template whose source code, package or sender domain production would never match fails there instead of passing the corpus test
+- The API serves `VERIFIED_TEMPLATES` in every environment and the DEMO templates outside production
+- The API refreshes the reference data at every start, in every environment and before it listens (`prepareDatabase` in `services/api/src/runtime.ts`): default categories, the bank registry, and the verified identifiers (packages, sender domains, fact ids) of the capture sources; the operator's `enabled` switch stays as it is, and the DEMO seed steps still run only outside production. Before, production never seeded reference data, and a hosted copy with `SEED_ON_START=false` never refreshed it
+- The DEMO templates cover QRIS payments, outgoing and incoming transfers and e-wallet payments by notification and by email, with a second DEMO sender domain, `demo-ewallet.example`
+- `docs/capture-templates.md` holds the process, the redaction rules and the samples to collect
+
+**Consequences.**
+- Automatic recording of real payments starts only after samples arrive. Until then real notifications from allowlisted apps are read with low confidence and wait in the Review Inbox, and real bank email is dropped
+- The safety rules are unchanged: unverified mail and heuristic reads are never auto-confirmed, and only allowlisted packages are read
+- Redacted samples live in the repository; the consent records do not
+
+**Alternatives considered.**
+- JSON sample files read from disk: `@finly/parsers` also runs on the phone and has no Node types, so samples are typed data that only the test imports
+- An AI fallback for unknown formats (GAP-006): still off, and it could never make a capture verified

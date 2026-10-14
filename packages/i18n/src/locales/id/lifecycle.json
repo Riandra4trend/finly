@@ -194,6 +194,11 @@
     "nothing_to_simplify": "Utang sudah paling sederhana.",
     "nothing_to_settle": "Tidak ada yang perlu dilunasi dengan orang ini.",
     "step_up_required": "Masukkan PIN untuk melanjutkan.",
-    "payment_method_not_found": "Rekening tidak ditemukan."
+    "payment_method_not_found": "Rekening tidak ditemukan.",
+    "bill_needs_payer": "Pilih siapa yang membayar, atau tambahkan dirimu ke tagihan.",
+    "duplicate_assignment": "Ada item yang dibagi ke orang yang sama dua kali.",
+    "duplicate_charge": "Ada biaya tambahan yang tercatat dua kali.",
+    "duplicate_discount": "Ada diskon yang tercatat dua kali.",
+    "duplicate_payer": "Pembayar yang sama tercatat dua kali."
   }
 }

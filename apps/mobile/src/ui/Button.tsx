@@ -2,6 +2,7 @@ import { minTouchTarget } from '@finly/design-tokens';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
+import { isHovered } from './layout';
 import { Text } from './Text';
 import { useTheme, type ColorName } from './theme';
 
@@ -43,7 +44,7 @@ export function Button({
     primary: { bg: colors.primary, pressed: colors.primaryPressed, fg: 'onPrimary' },
     secondary: { bg: colors.surface, pressed: colors.surfaceAlt, fg: 'text', border: colors.border },
     ghost: { bg: 'transparent', pressed: colors.surfaceAlt, fg: 'primary' },
-    danger: { bg: colors.negative, pressed: colors.negative, fg: 'onPrimary' },
+    danger: { bg: colors.danger, pressed: colors.danger, fg: 'onDanger' },
   };
   const p = palette[variant];
   const height = size === 'md' ? 48 : minTouchTarget;
@@ -56,13 +57,13 @@ export function Button({
       disabled={inactive}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.base,
         {
           minHeight: height,
           paddingHorizontal: size === 'md' ? spacing.xl : spacing.lg,
           borderRadius: radius.md,
-          backgroundColor: pressed ? p.pressed : p.bg,
+          backgroundColor: !inactive && (state.pressed || isHovered(state)) ? p.pressed : p.bg,
           borderColor: p.border ?? 'transparent',
           opacity: inactive && !loading ? 0.5 : 1,
           alignSelf: fullWidth ? 'stretch' : 'auto',
@@ -106,9 +107,9 @@ export function IconButton({ icon, accessibilityLabel, onPress, color = 'text', 
       onPress={onPress}
       testID={testID}
       hitSlop={4}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.iconButton,
-        { backgroundColor: pressed ? colors.surfaceAlt : 'transparent', opacity: disabled ? 0.4 : 1 },
+        { backgroundColor: state.pressed || isHovered(state) ? colors.surfaceAlt : 'transparent', opacity: disabled ? 0.4 : 1 },
       ]}
     >
       <Icon name={icon} size={size} color={color} />

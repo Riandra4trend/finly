@@ -2755,7 +2755,7 @@ The F4 bill roles (creator, payer, participant) sit inside these; the matrix nam
 
 ### 5.2 Resources, roles and actions
 
-"Yes" means allowed with the conditions in the outline (recent authentication, locks, rate limits); "—" means the role does not apply.
+"Yes" means allowed with the conditions in the outline (recent authentication, locks, rate limits); "-" means the role does not apply.
 
 | Resource and action | Owner | Circle admin | Circle member | Friend | Grantee | Guest | Staff |
 |---|---|---|---|---|---|---|---|
@@ -2766,28 +2766,28 @@ The F4 bill roles (creator, payer, participant) sit inside these; the matrix nam
 | Payment method, unmasked (reveal) | Yes, with recent authentication | Only as a grantee | Only as a grantee | Only as a grantee | Yes, with recent authentication and the 72-hour acknowledgement | Only `bill`-granted methods, with the acknowledged version (d) | Never |
 | Payment method: add, edit, archive | Yes, recent authentication, no lock | No | No | No | No | No | No |
 | Payment-method grants ("Siapa yang bisa lihat") | Yes; widening needs recent authentication | No | No | No | Sees no other grantee | No | No |
-| Circle: home, members, activity, balances, stats, chat | Yes | Yes | Yes | No | — | No | Abuse review (c) |
-| Circle: settings, invites, join approvals, add or remove members | Yes | Yes | No | No | — | No | No |
-| Circle: change roles, transfer ownership, archive | Yes | No | No | No | — | No | No |
-| Circle: apply a simplification | Yes | Yes (e) | Preview only | No | — | No | No |
-| Circle challenges: create, join, leave, see percent scores | Yes | Yes | Yes | No | — | No | No |
-| Bill: view items, every share, obligations, receipt image, events | Creator | If a bill viewer | If a bill viewer | Only as a participant or payer | — | Own share and own items only (f) | Abuse review (c) |
-| Bill: create | Yes | Yes | Per the circle's bill-creation policy | Bills outside circles with friends only (g) | — | No | No |
-| Bill: edit the draft, publish, edit after publishing, void, discard, guest links, resolve disputes | Creator | No | No | No | — | No | No |
-| Bill: claim and unclaim items (self-claim) | Creator, for anyone | Own claims as a participant | Same | Same | — | No (GAP-017) | No |
-| Bill: decline ("Bukan tagihanku"), raise or withdraw a dispute | — | As a participant | Same | Same | — | Blocked (GAP-017) | No |
-| Bill: choose receiving methods, set the paying account; close | Payer; close by creator or payer | As a payer | Same | Same | — | No | No |
-| Obligations and settlements: view | Debtor and creditor | Circle obligations (who owes whom) | Same | No | — | Own obligation only | No |
-| Obligation: pay sheet, mark paid, withdraw own mark, "Minta info pembayaran" | Debtor | — | — | — | — | Mark paid blocked (GAP-017) | No |
-| Obligation: confirm received, "Terima tunai", reject, "Traktir", "Ingatkan" | Creditor | — | — | — | — | No | No |
-| Messages: read and send | Thread member | Circle thread; blocks there follow GAP-067 (3.4) | Same | Direct thread unless blocked either way | — | No | Reported content (c) |
-| Messages: edit and delete | Sender, within the window | No | No | No | — | No | Takedown (c) |
-| Insight card | Create and delete | Read if shared to their thread | Same | Same | — | No | Reported content (c) |
-| Friend requests, blocks, abuse reports | Yes, on their own side | Yes | Yes | Yes | — | No | Report queue only (c) |
-| Source registry, templates, releases, samples, bank registry, OEM guides, merchants, global rules | — | — | — | — | — | — | `parser_ops` writes; `admin` reads |
-| PDP requests, deletion status, audit logs | — | — | — | — | — | — | `compliance`; `support` sees deletion status; `admin` reads audit logs |
-| Abuse and takedown queue | — | — | — | — | — | — | `support`, `compliance` |
-| Staff accounts, aggregate verification runs; flag overview | — | — | — | — | — | — | `admin`; any staff role reads the flag overview |
+| Circle: home, members, activity, balances, stats, chat | Yes | Yes | Yes | No | - | No | Abuse review (c) |
+| Circle: settings, invites, join approvals, add or remove members | Yes | Yes | No | No | - | No | No |
+| Circle: change roles, transfer ownership, archive | Yes | No | No | No | - | No | No |
+| Circle: apply a simplification | Yes | Yes (e) | Preview only | No | - | No | No |
+| Circle challenges: create, join, leave, see percent scores | Yes | Yes | Yes | No | - | No | No |
+| Bill: view items, every share, obligations, receipt image, events | Creator | If a bill viewer | If a bill viewer | Only as a participant or payer | - | Own share and own items only (f) | Abuse review (c) |
+| Bill: create | Yes | Yes | Per the circle's bill-creation policy | Bills outside circles with friends only (g) | - | No | No |
+| Bill: edit the draft, publish, edit after publishing, void, discard, guest links, resolve disputes | Creator | No | No | No | - | No | No |
+| Bill: claim and unclaim items (self-claim) | Creator, for anyone | Own claims as a participant | Same | Same | - | No (GAP-017) | No |
+| Bill: decline ("Bukan tagihanku"), raise or withdraw a dispute | - | As a participant | Same | Same | - | Blocked (GAP-017) | No |
+| Bill: choose receiving methods, set the paying account; close | Payer; close by creator or payer | As a payer | Same | Same | - | No | No |
+| Obligations and settlements: view | Debtor and creditor | Circle obligations (who owes whom) | Same | No | - | Own obligation only | No |
+| Obligation: pay sheet, mark paid, withdraw own mark, "Minta info pembayaran" | Debtor | - | - | - | - | Mark paid blocked (GAP-017) | No |
+| Obligation: confirm received, "Terima tunai", reject, "Traktir", "Ingatkan" | Creditor | - | - | - | - | No | No |
+| Messages: read and send | Thread member | Circle thread; blocks there follow GAP-067 (3.4) | Same | Direct thread unless blocked either way | - | No | Reported content (c) |
+| Messages: edit and delete | Sender, within the window | No | No | No | - | No | Takedown (c) |
+| Insight card | Create and delete | Read if shared to their thread | Same | Same | - | No | Reported content (c) |
+| Friend requests, blocks, abuse reports | Yes, on their own side | Yes | Yes | Yes | - | No | Report queue only (c) |
+| Source registry, templates, releases, samples, bank registry, OEM guides, merchants, global rules | - | - | - | - | - | - | `parser_ops` writes; `admin` reads |
+| PDP requests, deletion status, audit logs | - | - | - | - | - | - | `compliance`; `support` sees deletion status; `admin` reads audit logs |
+| Abuse and takedown queue | - | - | - | - | - | - | `support`, `compliance` |
+| Staff accounts, aggregate verification runs; flag overview | - | - | - | - | - | - | `admin`; any staff role reads the flag overview |
 
 Notes:
 

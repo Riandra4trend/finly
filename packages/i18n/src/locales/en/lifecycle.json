@@ -194,6 +194,11 @@
     "nothing_to_simplify": "Debts are already as simple as possible.",
     "nothing_to_settle": "Nothing to settle with this person.",
     "step_up_required": "Enter your PIN to continue.",
-    "payment_method_not_found": "Account not found."
+    "payment_method_not_found": "Account not found.",
+    "bill_needs_payer": "Choose who paid, or add yourself to the bill.",
+    "duplicate_assignment": "An item is split with the same person twice.",
+    "duplicate_charge": "A charge was added twice.",
+    "duplicate_discount": "A discount was added twice.",
+    "duplicate_payer": "The same payer was added twice."
   }
 }

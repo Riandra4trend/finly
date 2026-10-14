@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { assertCircleMember, circleRole, isBlockedEitherWay } from '../../core/access.ts';
 import { activity } from '../../core/activity.ts';
 import { authOf, requireAuth } from '../../core/auth.ts';
+import { clientIp } from '../../core/client-ip.ts';
 import { hashToken, randomToken } from '../../core/crypto.ts';
 import { db, type DbOrTx } from '../../core/db.ts';
 import { errors } from '../../core/errors.ts';
@@ -121,7 +122,7 @@ export default defineModule({
 
     // Public: the invite landing shows the circle before sign-in.
     app.post('/v1/circle-invites/preview', { schema: { body: TokenInput, response: { 200: CircleInvitePreview } } }, async (request) => {
-      rateLimit(`invite-preview:${request.auth?.userId ?? request.ip}`, 60, 60_000);
+      rateLimit(`invite-preview:${request.auth?.userId ?? clientIp(request)}`, 60, 60_000);
       const invite = await usableInvite(request.body.token);
       const circle = await loadCircle(invite.circleId);
       if (circle.archivedAt) throw errors.gone('invite_revoked');

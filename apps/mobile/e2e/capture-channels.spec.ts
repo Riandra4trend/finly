@@ -17,6 +17,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { useRealApi } from './mockApi';
 
 test.skip(!useRealApi, 'capture-channels journeys need the running API with its DEMO seed (E2E_REAL_API=1)');
+// Consecutive tests sign the same DEMO user in again, and the OTP resend backoff grows (30 s, then 60 s).
+test.describe.configure({ timeout: 180_000 });
 
 const CITRA = '081100000003';
 const DEWI = '081100000004';

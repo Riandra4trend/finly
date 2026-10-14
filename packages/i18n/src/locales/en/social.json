@@ -436,6 +436,9 @@
     "invalid_photo": "Invalid photo. Try another one.",
     "consent_required": "Agree to contact matching first.",
     "invalid_push_token": "Invalid notification token.",
-    "device_required": "Device not recognized. Try signing in again."
+    "device_required": "Device not recognized. Try signing in again.",
+    "already_owner": "You're already the owner of this circle.",
+    "use_leave": "To remove yourself, use Leave circle.",
+    "notification_not_found": "This notification no longer exists."
   }
 }

@@ -1,0 +1,62 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+	"vcs": {
+		"enabled": false,
+		"clientKind": "git",
+		"useIgnoreFile": false
+	},
+	"files": {
+		"ignoreUnknown": false,
+		"includes": [
+			"**/apps/mobile/src/**/*",
+			"**/apps/mobile/e2e/**/*",
+			"**/apps/mobile/scripts/**/*",
+			"**/apps/mobile/modules/*/index.ts",
+			"**/apps/mobile/modules/*/app.plugin.js",
+			"**/apps/mobile/app.config.js",
+			"**/apps/mobile/index.js",
+			"**/apps/mobile/playwright.config.ts",
+			"**/apps/mobile/vitest.config.ts",
+			"**/services/*/src/**/*",
+			"**/services/*/vitest.config.ts",
+			"**/packages/*/src/**/*",
+			"**/packages/*/vitest.config.ts",
+			"**/tooling/tsconfig/test/**/*",
+			"**/tooling/tsconfig/bin/**/*",
+			"**/vitest.shared.ts",
+			"!**/.claude",
+			"!**/node_modules",
+			"!**/dist",
+			"!**/packages/backend"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "off"
+			}
+		}
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"useExhaustiveDependencies": "off"
+			},
+			"suspicious": {
+				"noArrayIndexKey": "off"
+			}
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double",
+			"semicolons": "always"
+		}
+	}
+}

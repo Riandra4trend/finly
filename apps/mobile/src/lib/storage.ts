@@ -6,12 +6,21 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { log } from './log';
+import { LOG_EVENT } from './logEvent';
+import { errorFields } from './logRecord';
+
 const PREFIX = 'finly.';
+
+let unavailableReported = false;
 
 function webStorage(): Storage | null {
   try {
     return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
+  } catch (error) {
+    // Blocked storage (privacy settings) fails on every access: say so once.
+    if (!unavailableReported) log.warn(LOG_EVENT.STORAGE_UNAVAILABLE, errorFields(error));
+    unavailableReported = true;
     return null;
   }
 }
@@ -21,7 +30,8 @@ export const storage = {
     if (Platform.OS === 'web') return webStorage()?.getItem(PREFIX + key) ?? null;
     try {
       return await SecureStore.getItemAsync(PREFIX + key);
-    } catch {
+    } catch (error) {
+      log.warn(LOG_EVENT.STORAGE_READ_FAILED, { ...errorFields(error), storageKey: key });
       return null;
     }
   },
@@ -30,8 +40,9 @@ export const storage = {
     if (Platform.OS === 'web') {
       try {
         webStorage()?.setItem(PREFIX + key, value);
-      } catch {
+      } catch (error) {
         // Quota or privacy mode: the value lives for this session only.
+        log.debug(LOG_EVENT.STORAGE_WRITE_FAILED, { ...errorFields(error), storageKey: key });
       }
       return;
     }
@@ -53,7 +64,8 @@ export const storage = {
     if (!raw) return null;
     try {
       return JSON.parse(raw) as T;
-    } catch {
+    } catch (error) {
+      log.warn(LOG_EVENT.STORAGE_READ_FAILED, { ...errorFields(error), storageKey: key });
       return null;
     }
   },

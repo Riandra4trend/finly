@@ -16,8 +16,14 @@ module.exports = defineConfig([
           patterns: [{ group: ['@react-navigation/*'], message: 'Import navigation APIs from expo-router (ADR-021).' }],
         },
       ],
-      // Logs must never carry amounts, names or captured text; use console.warn/error with ids only.
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      // Logs must never carry amounts, names or captured text; log through src/lib/log.ts (log, reportError),
+      // which writes structured lines with the secrets and personal data scrubbed.
+      'no-console': 'error',
     },
+  },
+  {
+    // The structured logger is the one place that writes to the console.
+    files: ['src/lib/log.ts'],
+    rules: { 'no-console': 'off' },
   },
 ]);

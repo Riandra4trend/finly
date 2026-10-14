@@ -9,7 +9,8 @@
   },
   "widget": {
     "reviewTitle": "Review Inbox",
-    "reviewPending": "{{count}} transaksi menunggu dicek",
+    "reviewPending_one": "{{count}} transaksi menunggu dicek",
+    "reviewPending_other": "{{count}} transaksi menunggu dicek",
     "reviewLow": "{{count}} perlu dilihat lebih teliti",
     "reviewNeedsAccount": "{{count}} belum punya akun",
     "reviewAuto": "{{count}} dikonfirmasi otomatis dalam 24 jam terakhir",
@@ -275,6 +276,15 @@
     "transaction_has_refunds": "Transaksi ini punya refund. Hapus refund-nya dulu.",
     "transaction_changed": "Transaksi ini sudah diubah di Transaksi.",
     "rule_not_found": "Aturan tidak ditemukan.",
-    "mapping_not_found": "Pemetaan tidak ditemukan."
+    "mapping_not_found": "Pemetaan tidak ditemukan.",
+    "bill_link_needs_debit": "Hanya uang keluar yang bisa dihubungkan ke tagihan.",
+    "capture_not_found": "Transaksi yang tercatat otomatis ini sudah tidak ada.",
+    "transaction_not_posted": "Transaksi itu belum tercatat, jadi belum bisa dihubungkan."
+  },
+  "inboxCard": {
+    "title": "Review Inbox",
+    "body_one": "{{count}} transaksi dari notifikasi atau email menunggu dicek",
+    "body_other": "{{count}} transaksi dari notifikasi atau email menunggu dicek",
+    "open": "Cek sekarang"
   }
 }

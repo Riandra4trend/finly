@@ -301,5 +301,34 @@
     "email": "Email forwarding",
     "shot": "Screenshot atau teks",
     "imports": "Impor mutasi rekening"
+  },
+  "errors": {
+    "balance_check_not_found": "Cek saldo ini sudah tidak tersedia.",
+    "confirmation_not_found": "Belum ada email konfirmasi penerusan yang masuk.",
+    "import_already_done": "File ini sudah diimpor.",
+    "import_empty": "File ini kosong.",
+    "import_file_missing": "File yang diunggah sudah tidak tersedia. Unggah ulang.",
+    "import_needs_mapping": "Pilih dulu kolom tanggal dan kolom jumlah.",
+    "import_no_rows_found": "Tidak ada transaksi yang ditemukan di file ini.",
+    "import_not_csv": "Pemetaan kolom hanya untuk file CSV.",
+    "import_not_found": "Impor ini sudah tidak ada.",
+    "import_not_previewed": "Periksa pratinjau dulu sebelum mengimpor.",
+    "import_preset_not_found": "Format bank yang disimpan ini sudah tidak ada.",
+    "pdf_password_invalid": "Kata sandi PDF salah.",
+    "pdf_password_required": "PDF ini dilindungi kata sandi. Masukkan kata sandinya.",
+    "pdf_unreadable": "PDF ini tidak bisa dibaca. Coba versi CSV dari mutasi rekening kamu.",
+    "unsupported_import_format": "Pakai mutasi rekening berformat CSV atau PDF.",
+    "raw_mime_required": "Pilih file email (.eml) dulu.",
+    "invalid_webhook_secret": "Kode rahasia penerusan email salah.",
+    "invalid_sns_message": "Notifikasi email yang diteruskan tidak bisa dibaca."
+  },
+  "connect": {
+    "title": "Catat otomatis dari bank",
+    "body": "Pembayaran QRIS dan transfer dari bank yang sudah didukung terbaca dari notifikasi atau email bank. Dengan aturanmu, Finly mencatatnya sendiri; sisanya menunggu kamu cek di Review Inbox.",
+    "bodyUnverified": "Notifikasi dari aplikasi bank di Android masuk ke Review Inbox untuk kamu cek. Pencatatan otomatis dan email bank menyusul setelah format tiap bank diverifikasi.",
+    "notifications": "Notifikasi bank",
+    "email": "Email bank",
+    "reviewPending_one": "Buka Review Inbox ({{count}} menunggu dicek)",
+    "reviewPending_other": "Buka Review Inbox ({{count}} menunggu dicek)"
   }
 }

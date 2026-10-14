@@ -1,0 +1,43 @@
+name: Deploy web
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build the web export and deploy it to Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://finly-api.weaveward.com' }}
+      WRANGLER_VERSION: "4.149.0"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable pnpm through corepack
+        run: corepack enable pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the static web export
+        run: pnpm --filter @finly/mobile build:web
+
+      - name: Deploy to Cloudflare Workers static assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx "wrangler@${WRANGLER_VERSION}" deploy --config apps/mobile/wrangler.jsonc

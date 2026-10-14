@@ -4,6 +4,7 @@
 // PUT /v1/bills/:id/draft (bills stream contract).
 import {
   BillDetail,
+  ReceiptEngineInfo,
   ReceiptPhoto,
   ReceiptScan,
   ReceiptScanList,
@@ -42,6 +43,7 @@ export const receiptKeys = {
   list: ['receipts', 'list'] as const,
   forBill: (billId: string) => ['receipts', 'list', 'bill', billId] as const,
   active: ['receipts', 'list', 'active'] as const,
+  engine: ['receipts', 'engine'] as const,
 };
 
 export const ACTIVE_STATUSES: readonly ReceiptScanStatus[] = ['queued', 'processing'];
@@ -59,6 +61,7 @@ export async function photoForm(photo: LocalPhoto): Promise<FormData> {
 }
 
 export const receiptsApi = {
+  engine: async (): Promise<ReceiptEngineInfo> => ReceiptEngineInfo.parse(await api.get<unknown>('/v1/receipts/engine')),
   uploadPhoto: async (photo: LocalPhoto): Promise<ReceiptPhoto> =>
     ReceiptPhoto.parse(await api.post<unknown>('/v1/receipts/photos', await photoForm(photo))),
   createScan: async (input: ReceiptScanCreateInput, idempotencyKey: string): Promise<ReceiptScan> =>
@@ -75,6 +78,11 @@ export const receiptsApi = {
   saveDraft: async (id: string, draft: ReceiptDraft, applied = false): Promise<ReceiptScan> =>
     ReceiptScan.parse(await api.put<unknown>(`/v1/receipts/scans/${encodeURIComponent(id)}/draft`, { draft, applied })),
 };
+
+/** How the server reads receipts: an AI provider (the photos are sent to it) or OCR on the server. */
+export function useReceiptEngine() {
+  return useQuery({ queryKey: receiptKeys.engine, queryFn: receiptsApi.engine, staleTime: 10 * 60_000 });
+}
 
 /** One scan; polls every second while it is queued or processing. */
 export function useScan(id: string | undefined) {

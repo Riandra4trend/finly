@@ -33,6 +33,7 @@ export default function PatunganScreen() {
     <Screen
       title={t('list.title')}
       edges={['top']}
+      width="content"
       testID="patungan-screen"
       onRefresh={() => queryClient.invalidateQueries({ queryKey: billKeys.all })}
       headerRight={<IconButton icon="add" accessibilityLabel={t('list.new')} onPress={create} testID="patungan-new-icon" />}

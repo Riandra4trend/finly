@@ -9,7 +9,8 @@
   },
   "widget": {
     "reviewTitle": "Review Inbox",
-    "reviewPending": "{{count}} transactions waiting for review",
+    "reviewPending_one": "{{count}} transaction waiting for review",
+    "reviewPending_other": "{{count}} transactions waiting for review",
     "reviewLow": "{{count}} need a closer look",
     "reviewNeedsAccount": "{{count}} have no account yet",
     "reviewAuto": "{{count}} confirmed automatically in the last 24 hours",
@@ -275,6 +276,15 @@
     "transaction_has_refunds": "This transaction has refunds. Delete the refunds first.",
     "transaction_changed": "This transaction was changed in Transactions.",
     "rule_not_found": "Rule not found.",
-    "mapping_not_found": "Mapping not found."
+    "mapping_not_found": "Mapping not found.",
+    "bill_link_needs_debit": "Only money out can be linked to a bill.",
+    "capture_not_found": "This captured transaction no longer exists.",
+    "transaction_not_posted": "That transaction isn't recorded yet, so it can't be linked."
+  },
+  "inboxCard": {
+    "title": "Review Inbox",
+    "body_one": "{{count}} transaction from a notification or email to check",
+    "body_other": "{{count}} transactions from notifications or emails to check",
+    "open": "Check now"
   }
 }

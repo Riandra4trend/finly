@@ -1,0 +1,23 @@
+{
+  "title": "Aktivitas",
+  "search": "Cari transaksi",
+  "calendar": "Kalender {{month}}",
+  "weekdays": {
+    "mon": "Sen",
+    "tue": "Sel",
+    "wed": "Rab",
+    "thu": "Kam",
+    "fri": "Jum",
+    "sat": "Sab",
+    "sun": "Min"
+  },
+  "today": "hari ini",
+  "hasActivity": "ada transaksi",
+  "expense": "Pengeluaran",
+  "income": "Pemasukan",
+  "showOnly": "Tampilkan hanya {{label}}",
+  "dayTotal": "Total {{amount}}",
+  "empty": "Belum ada transaksi di periode ini.",
+  "loadMore": "Muat lebih banyak",
+  "dayFilterClear": "Transaksi {{day}} · Tampilkan sebulan penuh"
+}

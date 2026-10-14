@@ -5,6 +5,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { formatMoney, parseMoneyInput, toMajorDigits } from '@/lib/money';
 
 import { Icon } from './Icon';
+import { useLayout } from './layout';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
@@ -77,7 +78,8 @@ export function AmountInput({
   testID,
 }: AmountInputProps) {
   const { t } = useT();
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, radius, scheme, spacing, typography } = useTheme();
+  const { compact } = useLayout();
   const [raw, setRaw] = useState(() => (value ? toMajorDigits(value, currency) : ''));
 
   // Follow outside changes (reset, preset amount) without fighting the typist:
@@ -117,6 +119,7 @@ export function AmountInput({
           onChangeText={(text) => update(/^[\d.]*$/.test(text) ? text.replace(/\./g, '') : text.replace(/\s/g, ''))}
           placeholder={t('amount.placeholder')}
           placeholderTextColor={colors.textSubtle}
+          keyboardAppearance={scheme}
           accessibilityLabel={fieldLabel}
           accessibilityHint={t('amount.hint')}
           autoFocus={autoFocus}
@@ -142,7 +145,7 @@ export function AmountInput({
         </Text>
       )}
       {keypad ? (
-        <View accessibilityLabel={t('amount.keypad')} style={{ gap: spacing.sm }}>
+        <View accessibilityLabel={t('amount.keypad')} style={[{ gap: spacing.sm }, compact ? null : styles.keypadWide]}>
           {KEYS.map((row, i) => (
             <View key={i} style={[styles.row, { gap: spacing.sm }]}>
               {row.map((key) => (
@@ -189,11 +192,19 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // Web: let the <input> shrink below its intrinsic width; at the title size
+    // it was wider than a phone and pulled the whole screen sideways.
+    minWidth: 0,
     minHeight: 60,
     outlineStyle: 'none',
   } as object,
   row: {
     flexDirection: 'row',
+  },
+  // Tablets and desktop: a phone-sized keypad instead of keys stretched across the column.
+  keypadWide: {
+    width: '100%',
+    maxWidth: 420,
   },
   key: {
     flex: 1,

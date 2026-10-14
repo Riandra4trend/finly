@@ -2,7 +2,7 @@
 // channel-to-journal-source mapping and the realtime keys of capture screens.
 import { captureSources, ledgerAccounts, registryEntries } from '@finly/db';
 import type { JournalSource } from '@finly/domain';
-import { DEMO_SOURCES, DEMO_TEMPLATES, type ParserTemplate, type RegistrySource } from '@finly/parsers';
+import { DEMO_SOURCES, DEMO_TEMPLATES, VERIFIED_TEMPLATES, type ParserTemplate, type RegistrySource } from '@finly/parsers';
 import type { CaptureChannel } from '@finly/validation';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { config } from '../../core/context.ts';
@@ -61,9 +61,13 @@ export function sourceName(sources: Map<string, SourceRow>, code: string | null 
   return sources.get(code)?.name ?? code;
 }
 
-/** Templates served to phones and used by server-side parsing. Only DEMO templates exist until real formats are verified (GAP-045). */
+/**
+ * Templates served to phones and used by server-side parsing: the verified
+ * templates (none until real samples verify one, GAP-045, docs/capture-templates.md)
+ * everywhere, and the DEMO templates outside production.
+ */
 export function releaseTemplates(): ParserTemplate[] {
-  return demoAllowed() ? [...DEMO_TEMPLATES] : [];
+  return [...VERIFIED_TEMPLATES, ...(demoAllowed() ? DEMO_TEMPLATES : [])];
 }
 
 /** The registry as the parsers see it: verified identifiers only. */

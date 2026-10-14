@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { ReviewInboxCard } from '@/features/capture/ReviewInboxCard';
 import { errorMessage } from '@/lib/errors';
 import { socialApi, socialKeys, useUnreadCount } from '@/features/social/api';
 import { formatDateTime } from '@/features/social/components';
@@ -158,6 +159,7 @@ export default function NotificationsScreen() {
       onRefresh={refresh}
       headerRight={unread > 0 ? <IconButton icon="checkmark-done-outline" accessibilityLabel={t('notifications.markAll')} onPress={() => void markAll()} testID="notifications-mark-all" /> : undefined}
     >
+      <ReviewInboxCard />
       {list.isPending ? <LoadingState /> : null}
       {list.isError ? <ErrorState error={list.error} onRetry={() => void list.refetch()} /> : null}
       {list.data && items.length === 0 ? <EmptyState icon="notifications-outline" title={t('notifications.empty')} testID="notifications-empty" /> : null}

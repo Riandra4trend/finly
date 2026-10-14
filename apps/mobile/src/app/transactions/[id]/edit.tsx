@@ -10,6 +10,7 @@ import { invalidateMoney, moneyApi, moneyKeys, useTransaction } from '@/features
 import { useRuleOffer } from '@/features/money/components/RuleOfferSheet';
 import { TransactionForm, type TransactionFormValues } from '@/features/money/components/TransactionForm';
 import { moneyErrorMessage } from '@/features/money/errors';
+import { formLocationOf, locationInputOf, sameLocation } from '@/features/money/location/formLocation';
 import { queryClient } from '@/lib/queryClient';
 import { ErrorState, LoadingState, Screen, toast } from '@/ui';
 
@@ -26,6 +27,7 @@ function toValues(tx: TransactionDetail): TransactionFormValues {
     note: tx.note ?? '',
     tags: tx.tags,
     attachment: tx.attachmentFileId && tx.attachmentUrl ? { id: tx.attachmentFileId, uri: tx.attachmentUrl } : null,
+    location: formLocationOf(tx.location),
   };
 }
 
@@ -42,6 +44,7 @@ function diff(before: TransactionFormValues, after: TransactionFormValues): Tran
   if (after.note.trim() !== before.note) out.note = after.note.trim() || null;
   if (after.tags.join(',') !== before.tags.join(',')) out.tags = after.tags;
   if ((after.attachment?.id ?? null) !== (before.attachment?.id ?? null)) out.attachmentFileId = after.attachment?.id ?? null;
+  if (!sameLocation(before.location, after.location)) out.location = locationInputOf(after.location);
   return out;
 }
 

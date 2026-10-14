@@ -1,0 +1,17 @@
+{
+  "title": "Dompet",
+  "total": "Total Saldo Semua Akun",
+  "cards": "Kartu akun",
+  "hide": "Sembunyikan saldo",
+  "show": "Tampilkan saldo",
+  "transfer": "Transfer",
+  "transferHint": "Pindah saldo",
+  "addAccount": "Akun Baru",
+  "addAccountHint": "Tambah dompet",
+  "list": "Daftar Akun & Rekening",
+  "count_one": "{{count}} Akun",
+  "count_other": "{{count}} Akun",
+  "debt": "Tagihan",
+  "manage": "Kelola akun, termasuk yang diarsipkan",
+  "empty": "Belum ada akun. Tambahkan rekening, e-wallet, atau uang tunai kamu."
+}

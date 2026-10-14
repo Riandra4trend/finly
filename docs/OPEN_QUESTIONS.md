@@ -85,7 +85,7 @@ This file lists every gap found while planning Finly: MISSING REQUIREMENT notes 
 
 # Product owner
 
-## GAP-001 — MISSING REQUIREMENT — complete source specification
+## GAP-001 (MISSING REQUIREMENT): complete source specification
 
 `docs/SPEC.md` ends in the middle of F15 at line 479. Its final note says that the rest of F15, F16–F21, and Sections 7 onward are missing and must be restored before the file is used for planning. Those sections are referenced by requirements already present: the bill-split worked example (§7), ML and parser requirements (§8), launch/legal requirements (§11), reference device (§12), and source priorities (§17).
 
@@ -103,7 +103,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - Anything that needs the missing sections (§7 worked example and multi-payer settlement plan, §8 ML, §11 legal, §12 reference device, §17 source priorities, and the details of F16–F21) is recorded here as its own MISSING REQUIREMENT. Tasks that depend on those sections are marked blocked.
 - When the full spec is restored, the planning documents will be reconciled against it before any application code is written.
 
-## GAP-002 — MISSING REQUIREMENT — §7 split algorithm and the Andi, Budi and Citra worked example
+## GAP-002 (MISSING REQUIREMENT): §7 split algorithm and the Andi, Budi and Citra worked example
 
 - **Spec reference:** §7 (missing); F3 and F8 acceptance criteria.
 - **What is missing:** F3 and F8 require the §7 worked example to produce exactly the expected shares, obligations and ledgers for Andi, Budi and Citra. Undefined: the calculation order of discounts, service and taxes; tax-inclusive handling; where rounding residue goes; which total governs when the creator accepts a difference from the printed total.
@@ -115,7 +115,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A. Development proceeds against ADR-033 meanwhile, with the worked-example tests marked blocked.
 - **Owner:** product.
 
-## GAP-003 — MISSING REQUIREMENT — §7 multi-payer settlement plan
+## GAP-003 (MISSING REQUIREMENT): §7 multi-payer settlement plan
 
 - **Spec reference:** §7 (missing); F3 Payers; F8 Rules.
 - **What is missing:** F8 says obligations on multi-payer bills come from the §7 settlement plan, which is missing.
@@ -127,7 +127,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A; B meanwhile.
 - **Owner:** product.
 
-## GAP-004 — MISSING REQUIREMENT — §8 ML: models, licences and hosting
+## GAP-004 (MISSING REQUIREMENT): §8 ML: models, licences and hosting
 
 - **Spec reference:** §8 (missing); F3 "open-source AI"; F11; §11.
 - **What is missing:** model choice, licences, hardware, language coverage and any accuracy target beyond F11's 85% top-1. §0.5 forbids assuming model licences.
@@ -138,8 +138,14 @@ Decision needed from the product owner. No assumptions about the missing require
   - **C.** Launch scanning with OCR plus rule-based extraction only.
 - **Recommendation:** A, else B before P5 ends.
 - **Owner:** product.
+- **Update (2026-10-09):** the product owner asked for the best receipt-scanning model that works for the apps and a Vercel-hosted website. ADR-076 adds a vision-model engine behind `RECEIPT_AI_PROVIDER`; it is off without a key, and tesseract.js remains the fallback. Three choices remain for product:
+  - Production provider: `gemini-3.7-flash` (default, best accuracy per cost), `claude-opus-5-5` (most accurate) or the open-weight `Qwen/Qwen3.6-27B` (Apache-2.0) through an OpenAI-compatible host (facts ML-01 to ML-04).
+  - Whether F3's "open-source AI" makes the open-weight option binding.
+  - The cross-border transfer of receipt photos (ML-05).
 
-## GAP-005 — MISSING REQUIREMENT — §8.1 receipt processing
+  Recommendation: Gemini 3.7 Flash on a paid tier for launch, after a bake-off on consented Finly receipts and CORD (ML-06); Qwen3.6-27B if open source is binding.
+
+## GAP-005 (MISSING REQUIREMENT): §8.1 receipt processing
 
 - **Spec reference:** §8.1 (missing); F3 step 2.
 - **What is missing:** pipeline stages and progress states, latency targets, timeouts and cancel semantics, multi-photo long receipts, and receipt image retention.
@@ -150,7 +156,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A; the async job shape in ADR-032 (progress and cancel) meanwhile.
 - **Owner:** product.
 
-## GAP-006 — MISSING REQUIREMENT — §8.3 AI parsing fallback
+## GAP-006 (MISSING REQUIREMENT): §8.3 AI parsing fallback
 
 - **Spec reference:** §8.3 (missing); F1.4.
 - **What is missing:** consent wording, the exact redaction rules ("except what matching needs"), the model, where it runs, and retention of inputs and outputs.
@@ -162,7 +168,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Note (THREAT_MODEL 9.2 item 4):** until §8.3 is restored, per-user auto-confirm rules (F1.8) never apply to AI-fallback or OCR-derived candidates, in addition to unverified and redacted ones (M-032). A restored §8.3 should also say whether they may.
 - **Owner:** product.
 
-## GAP-007 — MISSING REQUIREMENT — §8.4 classifier
+## GAP-007 (MISSING REQUIREMENT): §8.4 classifier
 
 - **Spec reference:** §8.4 (missing); F11.
 - **What is missing:** the training data source and consent, the held-out set definition, how the 85% top-1 gate is measured, retraining, and the source of the global merchant directory.
@@ -173,7 +179,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A; the B ordering applies regardless.
 - **Owner:** product.
 
-## GAP-009 — MISSING REQUIREMENT — §12 non-functional targets and reference phone
+## GAP-009 (MISSING REQUIREMENT): §12 non-functional targets and reference phone
 
 - **Spec reference:** §12 (missing); F14 acceptance criteria.
 - **What is missing:** F14 needs "the reference mid-range Android phone". Whatever other targets §12 sets are unknown, so the plan has none for availability, API latency, app size, bandwidth, offline duration or cold start.
@@ -184,7 +190,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, else B before P6.
 - **Owner:** product.
 
-## GAP-010 — MISSING REQUIREMENT — §17 priority banks and e-wallets
+## GAP-010 (MISSING REQUIREMENT): §17 priority banks and e-wallets
 
 - **Spec reference:** §17 (missing); F1.1 ("Start with the priority list from Section 17").
 - **What is missing:** the priority order of sources. Twenty Android packages are verified from their Play listings (facts pkg-* and flip-android-package), but no bank sender email domain is verified and no template exists.
@@ -196,7 +202,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, else B before P2 template work.
 - **Owner:** product.
 
-## GAP-011 — MISSING REQUIREMENT — Rest of F15 reminders and recurring payments
+## GAP-011 (MISSING REQUIREMENT): Rest of F15 reminders and recurring payments
 
 - **Spec reference:** F15 (cut after "reminders three days before, one day before and on the").
 - **What is missing:** the rest of the reminder rules, whether occurrences post automatically or only remind, confirmation of variable amounts, prepaid token handling, circle recurring bills (F7), and the acceptance criteria.
@@ -207,7 +213,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A; B in P6 meanwhile.
 - **Owner:** product.
 
-## GAP-012 — MISSING REQUIREMENT — F16 personal debts (utang-piutang)
+## GAP-012 (MISSING REQUIREMENT): F16 personal debts (utang-piutang)
 
 - **Spec reference:** §2 F16; §5 receivable and payable subtypes.
 - **What is missing:** everything beyond the scope line "Personal debts (utang-piutang) outside bills".
@@ -219,7 +225,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, else B.
 - **Owner:** product.
 
-## GAP-013 — MISSING REQUIREMENT — F17 notification center and preferences
+## GAP-013 (MISSING REQUIREMENT): F17 notification center and preferences
 
 - **Spec reference:** §2 F17; §5 Notification, NotificationPreference; F2, F4, F12.
 - **What is missing:** notification categories, per-channel toggles, digests, retention and badge rules. Known from other sections: quiet hours 21:00–08:00 (F4), push preview privacy (F2), at most one "Ingatkan" per 12 hours per obligation (F4), and budget alerts once per threshold per period (F12).
@@ -230,7 +236,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A; a minimal notification center in P4 meanwhile.
 - **Owner:** product.
 
-## GAP-014 — MISSING REQUIREMENT — F18 search, import and export
+## GAP-014 (MISSING REQUIREMENT): F18 search, import and export
 
 - **Spec reference:** §2 F18; F1 e-statement import; F14 CSV export; F10 filters.
 - **What is missing:** search scope (transactions, bills, messages?), import formats beyond bank e-statements, and export formats and fields. Encrypted fields such as account numbers support exact lookup only (ADR-013).
@@ -241,7 +247,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, else B.
 - **Owner:** product.
 
-## GAP-015 — MISSING REQUIREMENT — F19 settings, help and Privacy Center
+## GAP-015 (MISSING REQUIREMENT): F19 settings, help and Privacy Center
 
 - **Spec reference:** §2 F19; §5 DataExportJob, DeletionRequest; F9 24-hour lock.
 - **What is missing:** export contents and format, a deletion grace period, what happens to bills and obligations shared with other users after deletion, and help content. Both stores require in-app deletion, and Play also requires deletion outside the app, for example on a website (facts android-12-play-prominent-disclosure, ios-05-guideline-4-8).
@@ -252,7 +258,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, else B with counsel's review.
 - **Owner:** product.
 
-## GAP-016 — MISSING REQUIREMENT — F20 admin console
+## GAP-016 (MISSING REQUIREMENT): F20 admin console
 
 - **Spec reference:** §2 F20; §4 apps/admin; §0.5; F1.
 - **What is missing:** roles, what staff may see, support tools and moderation rules. Known obligations: mark unverified integrations (§0.5), 3x24-hour PDP request workflows (fact LEG-01), and takedown within 24 hours, or 4 hours when urgent (fact LEG-05).
@@ -263,7 +269,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A; ADR-051 meanwhile.
 - **Owner:** product.
 
-## GAP-017 — MISSING REQUIREMENT — F21 guest bill links
+## GAP-017 (MISSING REQUIREMENT): F21 guest bill links
 
 - **Spec reference:** §2 F21; F3 Participants; F4; F6.
 - **What is missing:** what guests can do (mark paid, upload proof, dispute), whether the guest page shows the receipt image (hidden until answered; API section 6 question 9), how the link is delivered, when it expires, conversion to a user account, and the privacy notice for the guest's phone number. A guest link is a bearer capability: whoever holds it, including someone it was forwarded to, sees the payer's account granted to that bill (THREAT_MODEL abuse case 4 and 9.2 item 5), although F6 requires that people without a grant never receive unmasked details from a guest page.
@@ -275,7 +281,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, else C.
 - **Owner:** product.
 
-## GAP-018 — MISSING REQUIREMENT — Unreferenced sections §9, §10, §13–§16 and after §17
+## GAP-018 (MISSING REQUIREMENT): Unreferenced sections §9, §10, §13–§16 and after §17
 
 - **Spec reference:** §9, §10, §13–§16 and anything after §17 (titles unknown).
 - **What is missing:** the section numbering implies more sections whose titles and content are unknown and may change the plan.
@@ -286,7 +292,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-019 — CONFLICT — Push previews with bill amounts vs no financial data in push
+## GAP-019 (CONFLICT): Push previews with bill amounts vs no financial data in push
 
 - **Spec reference:** F2 Messaging ("Default: hide balances and insight numbers, show bill amounts"); `AGENTS.md` Boundaries; §4 Push.
 - **What is contradictory:** F2 shows bill amounts in push previews by default. `AGENTS.md` forbids raw financial data in push messages, and push payloads pass through Google and Apple, and through Expo if its push service were used (fact MOB-20).
@@ -298,7 +304,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-020 — CONFLICT — IDR stored in sen
+## GAP-020 (CONFLICT): IDR stored in sen
 
 - **Spec reference:** §5 Money.
 - **What is contradictory:** §5 stores ISO 4217 minor units and displays IDR without decimals. ISO 4217 and dinero.js give IDR two minor digits, so Rp 50.000 is stored as 5000000 (fact S4-19, conflict Q6). The spec does not say how to show captured amounts that carry sen ("Rp1.250.000,00").
@@ -309,7 +315,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A. Development proceeds on it; changing later means a data migration.
 - **Owner:** product.
 
-## GAP-021 — MISSING REQUIREMENT — EAS Update plan and cost
+## GAP-021 (MISSING REQUIREMENT): EAS Update plan and cost
 
 - **Spec reference:** §4 apps/mobile "EAS Build, Submit and Update".
 - **What is missing:** a plan decision. Signed over-the-air updates need EAS Production at $199/month; the Free plan caps updates at 1K MAUs (fact MOB-08, conflict Q11).
@@ -321,7 +327,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** B until A is approved (ADR-054); never C.
 - **Owner:** product.
 
-## GAP-022 — MISSING REQUIREMENT — Analytics tool and data residency
+## GAP-022 (MISSING REQUIREMENT): Analytics tool and data residency
 
 - **Spec reference:** §1 Product metrics; §4 analytics.
 - **What is missing:** a sink. PostHog self-hosting is an unsupported hobby deploy, and PostHog Cloud runs only in the US and EU (fact S4-23, conflict Q4). Legal input needed: may pseudonymous analytics leave Indonesia, and does analytics need consent.
@@ -333,7 +339,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** C for v1.
 - **Owner:** product.
 
-## GAP-023 — MISSING REQUIREMENT — Whether to pursue the SMS build flavor
+## GAP-023 (MISSING REQUIREMENT): Whether to pursue the SMS build flavor
 
 - **Spec reference:** §3.2; F1 channels table (SMS row).
 - **What is missing:** the decision. Play grants the SMS money-management exception only when there is no alternative method; READ_SMS and RECEIVE_SMS are hard-restricted, so a sideloaded flavor cannot simply request them; a separate listing and declarations are needed (facts android-13-play-sms-policy, android-24-sms-hard-restricted, conflict Q1).
@@ -345,7 +351,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-024 — MISSING REQUIREMENT — Play Financial features declaration and Data safety form
+## GAP-024 (MISSING REQUIREMENT): Play Financial features declaration and Data safety form
 
 - **Spec reference:** §3.2; release.
 - **What is missing:** which declaration Finly makes. Every app on closed testing, open testing or production must complete the Financial features declaration, and the Data safety form belongs on the same release checklist (facts STORE-01, android-23-play-target-api-and-financial-declaration).
@@ -357,7 +363,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** C, leaning to A.
 - **Owner:** product.
 
-## GAP-025 — MISSING REQUIREMENT — Contact discovery scope
+## GAP-025 (MISSING REQUIREMENT): Contact discovery scope
 
 - **Spec reference:** F2 Friends; F9 step 8.
 - **What is missing:** the scope. Full address-book matching needs READ_CONTACTS, and Play's Contacts policy (a preview effective 2027-01-27) requires a Play Console declaration for apps targeting API 37+ that request it (fact android-22-play-contacts-policy).
@@ -368,7 +374,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-027 — MISSING REQUIREMENT — Authoritative bank code source
+## GAP-027 (MISSING REQUIREMENT): Authoritative bank code source
 
 - **Spec reference:** F5 bank registry.
 - **What is missing:** an authoritative list. BI publishes no consolidated public list; the BCA "TABEL SANDI BANK" is a bank publication whose columns are misaligned in the extracted text (fact bank-codes-source).
@@ -379,7 +385,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** both: seed as unverified per ADR-040 and request BI's list.
 - **Owner:** product.
 
-## GAP-041 — MISSING REQUIREMENT — Android developer verification in Indonesia
+## GAP-041 (MISSING REQUIREMENT): Android developer verification in Indonesia
 
 - **Spec reference:** §3.2; release.
 - **What is missing:** the distribution decision. Android developer verification starts in Indonesia on 2026-09-30 for installs from participating stores on certified devices. Play registers most apps automatically; apps distributed outside Play register through the Android Developer Console (fact android-21-developer-verification-indonesia).
@@ -390,7 +396,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-044 — MISSING REQUIREMENT — Product name and domains
+## GAP-044 (MISSING REQUIREMENT): Product name and domains
 
 - **Spec reference:** SPEC header "[APP_NAME]"; §4 apps/admin and Deep links; F1 inbound address.
 - **What is missing:** "Finly" is assumed as the name. Needed: domains for the web app, the admin console (separate), the link association files, the inbound email subdomain and the outbound sender.
@@ -401,7 +407,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, before P3.
 - **Owner:** product.
 
-## GAP-045 — MISSING REQUIREMENT — Real samples for templates, sender domains and the corpus
+## GAP-045 (MISSING REQUIREMENT): Real samples for templates, sender domains and the corpus
 
 - **Spec reference:** §0.5; F1.1; F1 acceptance criteria (99%).
 - **What is missing:** consented samples. No real bank or e-wallet notification or email samples exist, and no bank sender domain or Gmail forwarding-confirmation sender is verified.
@@ -412,7 +418,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, starting in P1 so P2 has data.
 - **Owner:** product.
 
-## GAP-046 — MISSING REQUIREMENT — Definition of "reimbursements"
+## GAP-046 (MISSING REQUIREMENT): Definition of "reimbursements"
 
 - **Spec reference:** F2 Savings insights.
 - **What is missing:** F2 excludes reimbursements from spending, but no entity, category or flow defines them.
@@ -423,7 +429,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, unless employer reimbursements are wanted.
 - **Owner:** product.
 
-## GAP-049 — MISSING REQUIREMENT — Date of the Traktir entries
+## GAP-049 (MISSING REQUIREMENT): Date of the Traktir entries
 
 - **Spec reference:** F8 posting rules (both "Payer forgives (Traktir)" rows); F14.
 - **Raised in:** DATA_MODEL section 8.
@@ -435,7 +441,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A (applied in DATA_MODEL 5.2).
 - **Owner:** product.
 
-## GAP-050 — MISSING REQUIREMENT — Voiding a partly paid bill
+## GAP-050 (MISSING REQUIREMENT): Voiding a partly paid bill
 
 - **Spec reference:** F8 "Bill voided: Everyone: Reversing entries"; F3 step 9; F4.
 - **Raised in:** DATA_MODEL section 8.
@@ -447,7 +453,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A (applied provisionally in DATA_MODEL 5.2 row 8).
 - **Owner:** product.
 
-## GAP-051 — MISSING REQUIREMENT — Who carries a declined share
+## GAP-051 (MISSING REQUIREMENT): Who carries a declined share
 
 - **Spec reference:** F8 Rules ("Bukan tagihanku"); F3 step 9.
 - **Raised in:** DATA_MODEL section 8.
@@ -459,7 +465,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-052 — MISSING REQUIREMENT — A payer without a paying account at publish
+## GAP-052 (MISSING REQUIREMENT): A payer without a paying account at publish
 
 - **Spec reference:** F3 step 5 ("optionally from which of their accounts"); F8 "Bill published: Payer ... credit the paying account".
 - **Raised in:** DATA_MODEL section 8.
@@ -471,7 +477,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-053 — MISSING REQUIREMENT — The debtor withdrawing their own mark
+## GAP-053 (MISSING REQUIREMENT): The debtor withdrawing their own mark
 
 - **Spec reference:** F4 participant view ("Tandai sudah bayar", "Menunggu konfirmasi").
 - **Raised in:** DATA_MODEL section 8 and 3.9.
@@ -483,7 +489,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-054 — MISSING REQUIREMENT — Defaults for privacy, circle and invite settings
+## GAP-054 (MISSING REQUIREMENT): Defaults for privacy, circle and invite settings
 
 - **Spec reference:** F2 privacy settings; F7 invites and Settings.
 - **Raised in:** DATA_MODEL section 8.
@@ -495,7 +501,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A before P4; B's privacy values meanwhile.
 - **Owner:** product.
 
-## GAP-055 — MISSING REQUIREMENT — New-device trust, PIN reset and account recovery
+## GAP-055 (MISSING REQUIREMENT): New-device trust, PIN reset and account recovery
 
 - **Spec reference:** F9 "App lock and sensitive actions"; F9 "Sessions and recovery".
 - **Raised in:** THREAT_MODEL 9.2 item 1 and API section 6 question 1, merged here. It closes the only High residual risk in THREAT_MODEL 9.1 (SIM swap, abuse case 2).
@@ -508,7 +514,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A. It replaces the two earlier defaults: API section 6 question 1 (pending devices may do everything except the 1.3 actions) and THREAT_MODEL 9.2 item 1 (A, with C's hold). It adds `pin_reset` and `new_device` lock reasons and a `reveal` scope to `security_locks` (THREAT_MODEL 9.4) and lowers the SIM-swap risk to Medium.
 - **Owner:** product.
 
-## GAP-056 — MISSING REQUIREMENT — Sign in with Apple as the only identity
+## GAP-056 (MISSING REQUIREMENT): Sign in with Apple as the only identity
 
 - **Spec reference:** F9 sign-in methods ("One account can link several identities"); F20.
 - **Raised in:** API section 6 question 2.
@@ -521,7 +527,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-057 — MISSING REQUIREMENT — "Who sees my shared insights" vs a card sent to a chat
+## GAP-057 (MISSING REQUIREMENT): "Who sees my shared insights" vs a card sent to a chat
 
 - **Spec reference:** F2 privacy settings and Share composer.
 - **Raised in:** API section 6 question 3.
@@ -533,7 +539,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A (the API and DATA_MODEL default).
 - **Owner:** product.
 
-## GAP-058 — MISSING REQUIREMENT — User participants on bills outside circles
+## GAP-058 (MISSING REQUIREMENT): User participants on bills outside circles
 
 - **Spec reference:** F3 step 4 ("Pick a circle ... or friends; add guests"); F8 (publishing posts to each participant's ledger).
 - **Raised in:** API section 6 question 4.
@@ -545,7 +551,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A (the API default).
 - **Owner:** product.
 
-## GAP-059 — MISSING REQUIREMENT — Circle rights that F7 does not assign
+## GAP-059 (MISSING REQUIREMENT): Circle rights that F7 does not assign
 
 - **Spec reference:** F7 roles, invites and "Simplify debts"; F2 optional circle challenges.
 - **Raised in:** API section 6 question 5.
@@ -557,7 +563,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A (the API default).
 - **Owner:** product.
 
-## GAP-060 — MISSING REQUIREMENT — Friend QR codes and invite links when "find by username" is off
+## GAP-060 (MISSING REQUIREMENT): Friend QR codes and invite links when "find by username" is off
 
 - **Spec reference:** F2 Friends and privacy settings.
 - **Raised in:** API section 6 question 6.
@@ -569,7 +575,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A (the API default); B needs one more token type.
 - **Owner:** product.
 
-## GAP-061 — MISSING REQUIREMENT — Which pushes respect quiet hours
+## GAP-061 (MISSING REQUIREMENT): Which pushes respect quiet hours
 
 - **Spec reference:** F4 quiet hours 21:00–08:00; F12 budget alerts "respecting quiet hours"; F9 new-device alerts; F17 (GAP-013).
 - **Raised in:** API section 6 question 7.
@@ -581,7 +587,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A (the API default).
 - **Owner:** product.
 
-## GAP-062 — MISSING REQUIREMENT — Session lifetime
+## GAP-062 (MISSING REQUIREMENT): Session lifetime
 
 - **Spec reference:** F9 "Sessions and recovery".
 - **Raised in:** API section 6 question 8.
@@ -593,7 +599,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-063 — MISSING REQUIREMENT — Android Recents thumbnail
+## GAP-063 (MISSING REQUIREMENT): Android Recents thumbnail
 
 - **Spec reference:** F9 "App lock and sensitive actions".
 - **Raised in:** THREAT_MODEL 9.2 item 2.
@@ -605,7 +611,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** B.
 - **Owner:** product.
 
-## GAP-064 — MISSING REQUIREMENT — Warning for newly added or newly granted payment methods
+## GAP-064 (MISSING REQUIREMENT): Warning for newly added or newly granted payment methods
 
 - **Spec reference:** F6 ("Rekening pembayar berubah" for 72 hours); F4 receiving methods per bill.
 - **Raised in:** THREAT_MODEL 9.2 item 3 (abuse case 3).
@@ -618,7 +624,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-065 — CONFLICT — Can an auto-match confirm a payment by itself?
+## GAP-065 (CONFLICT): Can an auto-match confirm a payment by itself?
 
 - **Spec reference:** F1.7 settlement match; F4 payer and participant views.
 - **Raised in:** ARCHITECTURE 4.4.
@@ -631,7 +637,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-066 — MISSING REQUIREMENT — Forgiving simplified and personal-debt obligations
+## GAP-066 (MISSING REQUIREMENT): Forgiving simplified and personal-debt obligations
 
 - **Spec reference:** F4 "Traktir"; F8 Traktir rows; F7 "Simplify debts"; F16 (GAP-012).
 - **Raised in:** review of DATA_MODEL 5.2 and 5.3.
@@ -644,7 +650,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-067 — MISSING REQUIREMENT — Blocks inside shared circle threads
+## GAP-067 (MISSING REQUIREMENT): Blocks inside shared circle threads
 
 - **Spec reference:** F2 acceptance ("Blocked users cannot message the blocker, see their shared insights, or add them to circles"); F7.
 - **Raised in:** review of API 3.4 and the DATA_MODEL `thread` policy.
@@ -656,7 +662,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** B, because F2 does not limit "cannot message the blocker" to direct threads; A applies until answered.
 - **Owner:** product.
 
-## GAP-068 — MISSING REQUIREMENT — "Streaks" in savings insights
+## GAP-068 (MISSING REQUIREMENT): "Streaks" in savings insights
 
 - **Spec reference:** F2 savings insights ("goal progress; streaks").
 - **Raised in:** `tasks/todo/P6-planning-reports.md`, proposed gap P6-Q1.
@@ -669,7 +675,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, because it measures F2's own promise and comes from the report aggregates.
 - **Owner:** product.
 
-## GAP-069 — MISSING REQUIREMENT — How budget rollover accumulates
+## GAP-069 (MISSING REQUIREMENT): How budget rollover accumulates
 
 - **Spec reference:** F12 ("Rollover per budget: none (default), carry over the surplus, or carry over the overspend").
 - **Raised in:** `tasks/todo/P6-planning-reports.md`, proposed gap P6-Q2.
@@ -681,7 +687,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** B.
 - **Owner:** product.
 
-## GAP-070 — MISSING REQUIREMENT — Inputs to "Aman dibelanjakan hari ini"
+## GAP-070 (MISSING REQUIREMENT): Inputs to "Aman dibelanjakan hari ini"
 
 - **Spec reference:** F12 ("remaining budget minus bills and recurring payments due before the period ends, divided by the days left"); F8.
 - **Raised in:** `tasks/todo/P6-planning-reports.md`, proposed gap P6-Q3.
@@ -694,7 +700,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-071 — MISSING REQUIREMENT — Goal on-track status
+## GAP-071 (MISSING REQUIREMENT): Goal on-track status
 
 - **Spec reference:** F13 ("the suggested monthly amount and an on-track status").
 - **Raised in:** `tasks/todo/P6-planning-reports.md`, proposed gap P6-Q4.
@@ -706,7 +712,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** product.
 
-## GAP-072 — MISSING REQUIREMENT — Circle challenge baseline
+## GAP-072 (MISSING REQUIREMENT): Circle challenge baseline
 
 - **Spec reference:** F2 ("scored as percent improvement against each person's own baseline").
 - **Raised in:** `tasks/todo/P6-planning-reports.md`, proposed gap P6-Q5.
@@ -721,7 +727,7 @@ Decision needed from the product owner. No assumptions about the missing require
 
 # Legal (Indonesian counsel)
 
-## GAP-008 — MISSING REQUIREMENT — §11 licensing and legal
+## GAP-008 (MISSING REQUIREMENT): §11 licensing and legal
 
 - **Spec reference:** §11 (missing); §1 Non-custodial; F5 Level 3; F9 minimum age.
 - **What is missing:** §11 is referenced for licensing boundaries, the minimum age and legal approval of fund-handling flows. The terms of service, privacy policy and licence policy for dependencies and models are unknown.
@@ -732,7 +738,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, and engage counsel now in parallel.
 - **Owner:** legal.
 
-## GAP-031 — MISSING REQUIREMENT — Flip logo use on "Buka Flip"
+## GAP-031 (MISSING REQUIREMENT): Flip logo use on "Buka Flip"
 
 - **Spec reference:** F5 Level 1; F5 bank registry logos.
 - **What is missing:** permission. Flip's brand guideline PDF is image-only and states no terms for third-party apps (fact brand-guidelines).
@@ -743,7 +749,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** B until A succeeds.
 - **Owner:** legal.
 
-## GAP-032 — MISSING REQUIREMENT — PSE Lingkup Privat registration
+## GAP-032 (MISSING REQUIREMENT): PSE Lingkup Privat registration
 
 - **Spec reference:** §1; §4 hosting.
 - **What is missing:** timing. PP 71/2019 and PM Kominfo 5/2020 require private PSEs to register through OSS before the system is used; the scope covers financial transaction services, chat and personal data processing (fact LEG-05).
@@ -754,7 +760,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** legal.
 
-## GAP-033 — MISSING REQUIREMENT — Permenkomdigi 9/2026 self-assessment and published minimum age
+## GAP-033 (MISSING REQUIREMENT): Permenkomdigi 9/2026 self-assessment and published minimum age
 
 - **Spec reference:** F9 minimum age; §11.
 - **What is missing:** the regulation's status. Komdigi's JDIH lists it as in force since 6 Mar 2026 while the PDF is still headed "RANCANGAN". If it is in force, the self-assessment was due about 6 Jun 2026 and may have passed, and every PSE must publish the minimum age of children who may use its products (fact LEG-04, conflict Q12).
@@ -765,7 +771,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A this week, and publish "minimal 18 tahun" now.
 - **Owner:** legal.
 
-## GAP-034 — MISSING REQUIREMENT — Age gate method and contracting age
+## GAP-034 (MISSING REQUIREMENT): Age gate method and contracting age
 
 - **Spec reference:** F9 "Minimum age 18 by default (Section 11)".
 - **What is missing:** how age is established. Whether a civil contracting age of 21 (KUHPerdata) matters for the terms of service is unverified (fact LEG-04).
@@ -777,7 +783,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, with counsel's answer on 21.
 - **Owner:** legal.
 
-## GAP-035 — MISSING REQUIREMENT — DPIA and Data Protection Officer
+## GAP-035 (MISSING REQUIREMENT): DPIA and Data Protection Officer
 
 - **Spec reference:** §1 Privacy first.
 - **What is missing:** the DPO appointment and the DPIA. UU PDP Pasal 34 requires a DPIA for processing specific personal data, and Pasal 53(1)(c) requires a DPO when core activities are large-scale processing of specific data; 3x24-hour rights and breach workflows are also needed (fact LEG-01).
@@ -788,7 +794,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** appoint now (A or B); draft the DPIA alongside `docs/THREAT_MODEL.md` and finish it before external beta.
 - **Owner:** legal.
 
-## GAP-036 — MISSING REQUIREMENT — PP 33/2026 status and breach-notice recipient
+## GAP-036 (MISSING REQUIREMENT): PP 33/2026 status and breach-notice recipient
 
 - **Spec reference:** §1.
 - **What is missing:** PP 33/2026 is unverified (secondary sources report it in force from 16 Jan 2027), and the PDP agency that receives breach notices does not exist yet (facts LEG-02, LEG-03).
@@ -799,7 +805,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** both. The breach runbook names "Badan/Lembaga PDP, or Komdigi (Ditjen Pengawasan Ruang Digital) until it exists".
 - **Owner:** legal.
 
-## GAP-037 — MISSING REQUIREMENT — Cross-border transfer basis per processor
+## GAP-037 (MISSING REQUIREMENT): Cross-border transfer basis per processor
 
 - **Spec reference:** §4 hosting, Push, Observability and analytics; F9 sign-in.
 - **What is missing:** a transfer basis for each foreign processor. The plan uses Google (FCM, Google sign-in), Apple (APNs, Sign in with Apple), Sentry, an OTP and WhatsApp vendor, EAS and possibly an analytics vendor. The research treats Google Firebase, Twilio and Meta as US processors; where the others process data is unverified (facts MOB-20, INF-03, conflicts Q5, Q7). UU PDP Pasal 56 sets the bases (fact LEG-01).
@@ -811,7 +817,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** keep a transfer register now; counsel picks the basis per processor; payloads stay free of financial data (ADR-041, ADR-046).
 - **Owner:** legal.
 
-## GAP-038 — MISSING REQUIREMENT — OJK and BI licensing opinion
+## GAP-038 (MISSING REQUIREMENT): OJK and BI licensing opinion
 
 - **Spec reference:** §1 Non-custodial; F5.
 - **What is missing:** a legal opinion. A non-custodial PFM and split-bill app appears to fall outside OJK ITSK, PAJK and PKA and outside BI PJP licensing, but the POJK 3/2024 catch-all leaves doubt and later amendments to PBI 22/23/PBI/2020 were not checked. These readings are interpretations, not legal opinions (facts LEG-06, LEG-07).
@@ -822,7 +828,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A before external beta, listing the features that would trigger reassessment.
 - **Owner:** legal.
 
-## GAP-039 — CONFLICT — App Store 3.2.1(viii) for money-management apps
+## GAP-039 (CONFLICT): App Store 3.2.1(viii) for money-management apps
 
 - **Spec reference:** §2 (native iOS app); F10–F14.
 - **What is contradictory:** Apple says financial trading, investing or money-management apps should be submitted by the financial institution and licensed (fact STORE-02). Finly is neither.
@@ -833,7 +839,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, before the first external TestFlight.
 - **Owner:** legal.
 
-## GAP-040 — MISSING REQUIREMENT — PT entity and organization store accounts with D-U-N-S
+## GAP-040 (MISSING REQUIREMENT): PT entity and organization store accounts with D-U-N-S
 
 - **Spec reference:** release; F9 WhatsApp OTP.
 - **What is missing:** the legal entity. Play requires an organization account, which needs a D-U-N-S number, for financial products and services (fact STORE-01). Apple 5.1.1(ix) expects apps in regulated financial fields to be submitted by a legal entity (fact ios-05-guideline-4-8). The PT also owns the WhatsApp Business Account (fact OTP-01), the PSE registration and any Flip KYB.
@@ -844,7 +850,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** confirm the PT now, then apply for the D-U-N-S number and both organization accounts immediately.
 - **Owner:** legal.
 
-## GAP-042 — MISSING REQUIREMENT — Dependency licence review
+## GAP-042 (MISSING REQUIREMENT): Dependency licence review
 
 - **Spec reference:** §0.7.
 - **What is missing:** a licence answer for two dependencies. The official Unleash Docker image: the v8.0.0 release notes say Apache 2.0, while a PR review comment says AGPL-v3 (fact S4-24). mailauth: MIT-style text without the notice-retention clause, which GitHub reports as NOASSERTION (fact LIB-01).
@@ -857,7 +863,7 @@ Decision needed from the product owner. No assumptions about the missing require
 
 # Partnerships
 
-## GAP-026 — MISSING REQUIREMENT — BI-FAST Request for Payment as a future route
+## GAP-026 (MISSING REQUIREMENT): BI-FAST Request for Payment as a future route
 
 - **Spec reference:** F5 Level 3.
 - **What is missing:** a position. Bank Indonesia says BI-FAST Request for Payment can be used for split bills, but only BI-FAST participants can initiate it (fact bi-fast-fee-limit).
@@ -868,7 +874,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A.
 - **Owner:** partnership.
 
-## GAP-028 — CONFLICT — Flip "Request Money" (Minta Uang) may be retired
+## GAP-028 (CONFLICT): Flip "Request Money" (Minta Uang) may be retired
 
 - **Spec reference:** F5 Known facts and Level 1; F6; §5 PaymentMethod kind `flip_request_link`.
 - **What is contradictory:** F5 says Flip offers Request Money links, and F6 validates them against Flip's verified domains. On 2026-09-28 every Flip help article on "Minta Uang" returned "not found", no primary source gives the link domain, and news coverage describes the payers as Flip users (facts flip-minta-uang-feature, flip-minta-uang-domain, conflict C1).
@@ -880,7 +886,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A and C.
 - **Owner:** partnership.
 
-## GAP-029 — CONFLICT — Opening Flip on iOS and Level 2 pre-fill
+## GAP-029 (CONFLICT): Opening Flip on iOS and Level 2 pre-fill
 
 - **Spec reference:** F5 Level 1 and Level 2; §3.5.
 - **What is contradictory:** F5 expects "Buka Flip" to open Flip when it is installed. Flip publishes no URL scheme, so an iOS app can neither detect nor open an installed Flip; flip.id universal-link paths are undocumented for third parties and take no bank, account or amount parameters (facts flip-deeplink, flip-ios-appstore-id, conflict C2).
@@ -891,7 +897,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Recommendation:** A, with B until Flip says yes in writing (ADR-037).
 - **Owner:** partnership.
 
-## GAP-030 — MISSING REQUIREMENT — Flip for Business for "Nama terverifikasi"
+## GAP-030 (MISSING REQUIREMENT): Flip for Business for "Nama terverifikasi"
 
 - **Spec reference:** F5 Level 3.
 - **What is missing:** Flip's terms. Unknown: whether Bank Account Inquiry may be used without disbursement, its cost per inquiry, whether a signed agreement (PKS) is needed, and whether Finly would pass KYB. Known: it needs a PT, sandbox and UAT, a production deposit and static IPs (facts flip-business-apis, flip-business-onboarding, conflict Q3).
@@ -904,7 +910,7 @@ Decision needed from the product owner. No assumptions about the missing require
 
 # Engineering (applied as ADRs)
 
-## GAP-043 — MISSING REQUIREMENT — OTP vendor, WhatsApp Business Account and sender IDs
+## GAP-043 (MISSING REQUIREMENT): OTP vendor, WhatsApp Business Account and sender IDs
 
 - **Spec reference:** F9 Sign-in methods.
 - **What is missing:** a vendor. Data location, BSP status and processor terms of the candidates are unverified; alphanumeric sender-ID registration takes 3–4 weeks (facts OTP-01, OTP-02).
@@ -916,7 +922,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Resolution:** Applied as ADR-045 (an `OtpProvider` interface with a mock). The vendor's processor terms also go through GAP-037.
 - **Owner:** engineering.
 
-## GAP-047 — CONFLICT — F10 account types missing from §5 subtypes
+## GAP-047 (CONFLICT): F10 account types missing from §5 subtypes
 
 - **Spec reference:** §5 Ledger; F10.
 - **What is contradictory:** F10 lists prepaid e-money cards, investments held elsewhere and loans; §5 has no subtypes for them.
@@ -928,7 +934,7 @@ Decision needed from the product owner. No assumptions about the missing require
 - **Resolution:** Applied as ADR-009. No product action needed.
 - **Owner:** engineering.
 
-## GAP-048 — CONFLICT — Monthly aggregates vs pay-cycle periods
+## GAP-048 (CONFLICT): Monthly aggregates vs pay-cycle periods
 
 - **Spec reference:** F14; F12.
 - **What is contradictory:** F14 says reports read per-user monthly aggregates, but F12 and F14 periods can start on any day.

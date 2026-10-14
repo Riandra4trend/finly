@@ -7,7 +7,7 @@ import type { ObligationDetail, SettlementMethod } from '@finly/validation';
 import { useT } from '@finly/i18n/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { pickAndUpload } from '@/features/payment-methods/api';
@@ -57,6 +57,8 @@ function MarkPaidForm({ ob }: { ob: ObligationDetail }) {
   const [proofTime, setProofTime] = useState<string | null>(null);
   const [timeChoice, setTimeChoice] = useState<'now' | 'proof'>('now');
   const [saving, setSaving] = useState(false);
+  // The latest proof upload: "Tandai sudah bayar" waits for it, so a quick tap never drops the proof.
+  const proofUpload = useRef<ReturnType<typeof pickAndUpload> | null>(null);
 
   const chooseMethod = (m: SettlementMethod) => {
     setMethod(m);
@@ -67,7 +69,10 @@ function MarkPaidForm({ ob }: { ob: ObligationDetail }) {
 
   const pickProof = async () => {
     try {
-      const uploaded = await pickAndUpload('proof');
+      // Busy from the moment a photo is chosen: the upload and the OCR both take a while.
+      const pending = pickAndUpload('proof', () => setReading(true));
+      proofUpload.current = pending;
+      const uploaded = await pending;
       if (!uploaded) return;
       setProof({ fileId: uploaded.fileId, previewUri: uploaded.previewUri });
       setReading(true);
@@ -94,6 +99,8 @@ function MarkPaidForm({ ob }: { ob: ObligationDetail }) {
   const submit = async () => {
     setSaving(true);
     try {
+      const uploaded = await proofUpload.current?.catch(() => null);
+      const proofFileId = uploaded?.fileId ?? proof?.fileId;
       const detail = await settleApi.markPaid(
         ob.id,
         {
@@ -104,7 +111,7 @@ function MarkPaidForm({ ob }: { ob: ObligationDetail }) {
           ...(timeChoice === 'proof' && proofTime ? { occurredAt: proofTime } : {}),
           ...(reference.trim() ? { reference: reference.trim() } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
-          ...(proof ? { proofFileId: proof.fileId } : {}),
+          ...(proofFileId ? { proofFileId } : {}),
         },
         idempotencyKey,
       );

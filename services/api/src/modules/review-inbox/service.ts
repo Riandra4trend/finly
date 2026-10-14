@@ -20,6 +20,7 @@ import {
   type CandidateSuggestion,
 } from '@finly/db';
 import { CATEGORY, expenseEntry, incomeEntry, localDay, newId, transferEntry, type EntryDraft } from '@finly/domain';
+import { AUTO_CONFIRM_MIN_CONFIDENCE } from '@finly/parsers';
 import type {
   AutoConfirmRuleOffer,
   BulkConfirmResult,
@@ -572,7 +573,7 @@ export async function tryAutoConfirm(userId: string, id: string): Promise<boolea
   const row = await loadOwned(db, userId, id);
   if (row.status !== 'pending' || !row.verified || !row.sourceCode || !AUTO_CONFIRM_CHANNELS.has(row.channel)) return false;
   if (row.accountSource !== 'mapping' || !row.ledgerAccountId || row.suggestion || row.txType === 'transfer') return false;
-  if (Math.min(row.confidence.amount ?? 0, row.confidence.direction ?? 0) < 0.9) return false;
+  if (Math.min(row.confidence.amount ?? 0, row.confidence.direction ?? 0) < AUTO_CONFIRM_MIN_CONFIDENCE) return false;
   // F11: a low-confidence category prediction stays in the Review Inbox.
   if ((row.confidence.category ?? 0) < 0.5) return false;
   const rules = await db

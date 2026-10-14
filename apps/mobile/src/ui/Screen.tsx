@@ -1,11 +1,13 @@
-import { maxContentWidth } from '@finly/design-tokens';
+import { contentWidths } from '@finly/design-tokens';
 import { useT } from '@finly/i18n/react';
 import { router, Stack, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ApiStatusBanner } from './ApiStatusBanner';
 import { IconButton } from './Button';
+import { useLayout, type ContentWidth } from './layout';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
@@ -20,20 +22,25 @@ export interface ScreenProps {
   scroll?: boolean;
   /** Pull to refresh. */
   onRefresh?: () => Promise<unknown>;
-  /** Sticky bottom area for primary actions. */
+  /** Primary actions: a sticky bar at the bottom (on desktop, inline after the content of a scrolling screen). */
   footer?: ReactNode;
   /** Horizontal padding and gaps for the content (default true). */
   padded?: boolean;
-  /** Tab screens pass ['top']; the tab bar handles the bottom inset. */
+  /** Tab screens pass ['top']; the tab bar handles the bottom inset (phones only: wider windows use a side navigation). */
   edges?: ('top' | 'bottom')[];
+  /**
+   * How wide the content column may grow on tablets and desktop: 'form'
+   * (default, readable forms and details), 'content' (lists) or 'wide' (dashboards).
+   */
+  width?: ContentWidth;
   children?: ReactNode;
   testID?: string;
 }
 
 /**
  * The screen scaffold: safe areas, a title row with optional back button,
- * scrolling with pull-to-refresh, a centred column on wide web screens and a
- * sticky footer. Also sets the document title on web.
+ * scrolling with pull-to-refresh, a centred column that grows with the window
+ * (see `width`) and a footer for primary actions. Also sets the document title on web.
  */
 export function Screen({
   title,
@@ -45,15 +52,22 @@ export function Screen({
   footer,
   padded = true,
   edges = ['top', 'bottom'],
+  width = 'form',
   children,
   testID,
 }: ScreenProps) {
   const { t } = useT();
   const { colors, spacing } = useTheme();
+  const { compact, windowClass } = useLayout();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const top = edges.includes('top') ? insets.top : 0;
-  const bottom = edges.includes('bottom') ? insets.bottom : 0;
+  // Wider windows hide the tab bar, so the screen keeps clear of the home indicator itself.
+  const bottom = edges.includes('bottom') || !compact ? insets.bottom : 0;
+  const gutter = compact ? spacing.lg : spacing.xl;
+  const column = { width: '100%', maxWidth: contentWidths[width], alignSelf: 'center' } as const;
+  // Desktop: a scrolling screen's actions follow the content, like a web form, instead of a bar at the window's edge.
+  const inlineFooter = Boolean(footer) && scroll && windowClass === 'expanded';
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -62,11 +76,16 @@ export function Screen({
 
   const header =
     title || back || headerRight ? (
-      <View style={[styles.header, { paddingHorizontal: back ? spacing.xs : spacing.lg, gap: spacing.xs }]}>
+      <View
+        style={[
+          styles.header,
+          { paddingHorizontal: back ? (compact ? spacing.xs : spacing.md) : gutter, gap: spacing.xs, paddingTop: compact ? 0 : spacing.md },
+        ]}
+      >
         {back ? <IconButton icon="arrow-back" accessibilityLabel={t('actions.back')} onPress={goBack} testID="screen-back" /> : null}
-        <View style={{ flex: 1, paddingLeft: back ? spacing.xs : 0 }}>
+        <View style={{ flex: 1, minWidth: 0, paddingLeft: back ? spacing.xs : 0 }}>
           {title ? (
-            <Text variant={back ? 'subheading' : 'heading'} accessibilityRole="header" numberOfLines={1}>
+            <Text variant={back ? 'subheading' : compact ? 'heading' : 'title'} accessibilityRole="header" numberOfLines={1}>
               {title}
             </Text>
           ) : null}
@@ -81,55 +100,63 @@ export function Screen({
     ) : null;
 
   const contentStyle = [
-    styles.column,
-    { paddingHorizontal: padded ? spacing.lg : 0, gap: padded ? spacing.lg : 0, paddingBottom: footer ? spacing.lg : bottom + spacing.xl },
+    column,
+    { paddingHorizontal: padded ? gutter : 0, gap: padded ? spacing.lg : 0, paddingBottom: footer && !inlineFooter ? spacing.lg : bottom + spacing.xl },
   ];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: top }]} testID={testID}>
       {title ? <Stack.Screen options={{ title }} /> : null}
-      <View style={styles.column}>{header}</View>
-      {scroll ? (
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={[contentStyle, { paddingTop: spacing.sm }]}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl
-                refreshing={refreshing}
-                tintColor={colors.primary}
-                onRefresh={() => {
-                  setRefreshing(true);
-                  void onRefresh().finally(() => setRefreshing(false));
-                }}
-              />
-            ) : undefined
-          }
-        >
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[styles.flex, ...contentStyle]}>{children}</View>
-      )}
-      {footer ? (
-        <View
-          style={[
-            styles.column,
-            styles.footer,
-            {
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.md,
-              paddingBottom: bottom + spacing.md,
-              gap: spacing.sm,
-              borderTopColor: colors.border,
-              backgroundColor: colors.background,
-            },
-          ]}
-        >
-          {footer}
-        </View>
-      ) : null}
+      <View style={column}>
+        {header}
+        <ApiStatusBanner gutter={gutter} />
+      </View>
+      {/* iOS does not resize for the keyboard: keep the focused field and the footer above it. */}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        {scroll ? (
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={[contentStyle, { paddingTop: spacing.sm }]}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              onRefresh ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  tintColor={colors.primary}
+                  onRefresh={() => {
+                    setRefreshing(true);
+                    void onRefresh().finally(() => setRefreshing(false));
+                  }}
+                />
+              ) : undefined
+            }
+          >
+            {children}
+            {inlineFooter ? <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>{footer}</View> : null}
+          </ScrollView>
+        ) : (
+          <View style={[styles.flex, ...contentStyle]}>{children}</View>
+        )}
+        {footer && !inlineFooter ? (
+          <View
+            style={[
+              column,
+              styles.footer,
+              {
+                paddingHorizontal: gutter,
+                paddingTop: spacing.md,
+                paddingBottom: bottom + spacing.md,
+                gap: spacing.sm,
+                borderTopColor: colors.border,
+                backgroundColor: colors.background,
+              },
+            ]}
+          >
+            {/* Tablets and desktop: a compact action group at the end of the bar, not buttons stretched across it. */}
+            <View style={compact ? styles.footerActions : [styles.footerActions, styles.footerActionsWide]}>{footer}</View>
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -137,8 +164,9 @@ export function Screen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  column: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   header: { minHeight: 56, flexDirection: 'row', alignItems: 'center' },
   headerRight: { flexDirection: 'row', alignItems: 'center' },
   footer: { borderTopWidth: StyleSheet.hairlineWidth },
+  footerActions: { gap: 8 },
+  footerActionsWide: { width: '100%', maxWidth: 420, alignSelf: 'flex-end' },
 });

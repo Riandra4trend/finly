@@ -16,7 +16,7 @@
     "android": {
       "package": "id.finly.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0A8A6C",
+        "backgroundColor": "#111315",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,15 +30,15 @@
       "name": "Finly",
       "shortName": "Finly",
       "lang": "id",
-      "themeColor": "#0A8A6C",
-      "backgroundColor": "#F6F7F9"
+      "themeColor": "#111315",
+      "backgroundColor": "#111315"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A8A6C",
+          "backgroundColor": "#111315",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -70,7 +70,19 @@
       [
         "expo-notifications",
         {
-          "color": "#0A8A6C"
+          "color": "#2566D6"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Finly memakai lokasi hanya saat kamu menekan \"Pakai lokasi saat ini\" untuk mencatat tempat pembayaran.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       "./modules/notification-capture/app.plugin.js"

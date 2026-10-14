@@ -58,7 +58,8 @@
     "bulkDone": "{{count}} transaksi diperbarui",
     "bulkSkipped": "{{count}} dilewati (tidak bisa diubah di sini)",
     "clearFilters": "Hapus filter",
-    "accountFilter": "Akun: {{name}}"
+    "accountFilter": "Akun: {{name}}",
+    "total": "Total"
   },
   "filters": {
     "title": "Filter transaksi",
@@ -283,7 +284,9 @@
     "unarchived": "Akun dipulihkan",
     "record": "Catat transaksi",
     "recent": "Transaksi terakhir",
-    "seeAll": "Lihat semua"
+    "seeAll": "Lihat semua",
+    "purpose": "Label (opsional)",
+    "purposePlaceholder": "Contoh: Rekening Utama, Tabungan"
   },
   "home": {
     "balances": "Saldo",
@@ -340,6 +343,72 @@
     "registry_kind_mismatch": "Pilih bank untuk rekening dan e-wallet untuk dompet digital.",
     "registry_entry_not_found": "Bank atau e-wallet tidak ditemukan.",
     "attachment_not_found": "Foto tidak ditemukan.",
-    "rule_not_found": "Aturan tidak ditemukan."
+    "rule_not_found": "Aturan tidak ditemukan.",
+    "account_id_taken": "Akun ini tidak bisa dibuat. Coba lagi."
+  },
+  "months": {
+    "1": "Januari",
+    "2": "Februari",
+    "3": "Maret",
+    "4": "April",
+    "5": "Mei",
+    "6": "Juni",
+    "7": "Juli",
+    "8": "Agustus",
+    "9": "September",
+    "10": "Oktober",
+    "11": "November",
+    "12": "Desember"
+  },
+  "monthPicker": {
+    "title": "Pilih bulan",
+    "current": "Bulan ini"
+  },
+  "auto": {
+    "marker": "Otomatis",
+    "notification": "Tercatat otomatis dari notifikasi",
+    "email": "Tercatat otomatis dari email",
+    "from": {
+      "notification": "Dari notifikasi",
+      "email": "Dari email"
+    },
+    "fromShort": {
+      "notification": "Notifikasi",
+      "email": "Email"
+    },
+    "rule": {
+      "notification": "Tercatat otomatis dari notifikasi oleh aturanmu",
+      "email": "Tercatat otomatis dari email oleh aturanmu"
+    },
+    "reviewed": "Dikonfirmasi di Review Inbox"
+  },
+  "sheet": {
+    "title": "Detail",
+    "category": "Kategori",
+    "accountIn": "Rekening Tujuan",
+    "accountOut": "Rekening Sumber",
+    "accounts": "Rekening",
+    "time": "Waktu Transaksi",
+    "location": "Lokasi Pembayaran",
+    "openMaps": "Buka Maps",
+    "more": "Detail lainnya",
+    "rowLabel": "{{label}}: {{value}}"
+  },
+  "location": {
+    "title": "Lokasi pembayaran (opsional)",
+    "useCurrent": "Pakai lokasi saat ini",
+    "locating": "Mencari lokasi…",
+    "denied": "Izin lokasi ditolak. Kamu tetap bisa mengetik nama tempatnya.",
+    "unavailable": "Lokasi perangkat tidak tersedia di sini. Ketik nama tempat atau koordinatnya.",
+    "name": "Nama tempat",
+    "namePlaceholder": "Contoh: Kopi Senja",
+    "address": "Alamat (opsional)",
+    "coordinates": "Koordinat (opsional)",
+    "coordinatesPlaceholder": "-6.1950, 106.8227",
+    "coordinatesInvalid": "Tulis koordinat seperti -6.1950, 106.8227",
+    "remove": "Hapus lokasi",
+    "fromDevice": "Dari lokasi perangkat",
+    "map": "Peta lokasi {{place}}",
+    "privacy": "Lokasi hanya disimpan di transaksi ini dan tidak dibagikan ke siapa pun."
   }
 }

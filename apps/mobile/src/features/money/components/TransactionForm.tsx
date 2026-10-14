@@ -17,6 +17,8 @@ import { categoryName, formatDayHeader, formatTime, localDayKey, normalizeTag } 
 import { AccountPicker, CategoryPicker } from './Pickers';
 import { DateTimeSheet } from './DateTimeSheet';
 import { AccountIcon, CategoryIcon, Chip, PickerRow } from './Visuals';
+import { coordinatesInvalid, type TFormLocation } from '../location/formLocation';
+import { LocationField, type TLocationUpdate } from '../location/LocationField';
 
 export interface TransactionFormValues {
   type: ManualTransactionType;
@@ -30,6 +32,7 @@ export interface TransactionFormValues {
   note: string;
   tags: string[];
   attachment: { id: string; uri: string } | null;
+  location: TFormLocation | null;
 }
 
 export function emptyFormValues(type: ManualTransactionType = 'expense'): TransactionFormValues {
@@ -45,6 +48,7 @@ export function emptyFormValues(type: ManualTransactionType = 'expense'): Transa
     note: '',
     tags: [],
     attachment: null,
+    location: null,
   };
 }
 
@@ -73,7 +77,7 @@ export function TransactionForm({ mode, initial, defaultAccountId, submitting, a
   const tags = useTags();
   const [values, setValues] = useState<TransactionFormValues>(initial);
   const [picker, setPicker] = useState<'category' | 'account' | 'toAccount' | 'date' | null>(null);
-  const [showMore, setShowMore] = useState(mode === 'edit' && Boolean(initial.note || initial.tags.length || initial.attachment));
+  const [showMore, setShowMore] = useState(mode === 'edit' && Boolean(initial.note || initial.tags.length || initial.attachment || initial.location));
   const [tagDraft, setTagDraft] = useState('');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +86,10 @@ export function TransactionForm({ mode, initial, defaultAccountId, submitting, a
 
   const set = <K extends keyof TransactionFormValues>(key: K, value: TransactionFormValues[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
+    setError(null);
+  };
+  const updateLocation = (update: TLocationUpdate): void => {
+    setValues((v): TransactionFormValues => ({ ...v, location: update(v.location) }));
     setError(null);
   };
 
@@ -151,6 +159,7 @@ export function TransactionForm({ mode, initial, defaultAccountId, submitting, a
     if (!values.amountMinor || values.amountMinor <= 0) return setError(t('form.needAmount'));
     if (!values.accountId) return setError(t('form.needAccount'));
     if (values.type === 'transfer' && (!values.toAccountId || values.toAccountId === values.accountId)) return setError(t('form.needToAccount'));
+    if (coordinatesInvalid(values.location)) return setError(t('location.coordinatesInvalid'));
     onSubmit(values, { split });
   };
 
@@ -272,6 +281,7 @@ export function TransactionForm({ mode, initial, defaultAccountId, submitting, a
               <Button label={uploading ? t('form.uploading') : t('form.addPhoto')} variant="secondary" icon="camera-outline" loading={uploading} onPress={() => void pickPhoto()} testID="tx-photo" />
             )}
           </View>
+          <LocationField value={values.location} onUpdate={updateLocation} />
         </View>
       ) : null}
 

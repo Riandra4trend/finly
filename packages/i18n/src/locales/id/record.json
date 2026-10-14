@@ -1,0 +1,11 @@
+{
+  "title": "Catat",
+  "subtitle": "Mau mencatat apa?",
+  "expense": "Pengeluaran",
+  "income": "Pemasukan",
+  "transfer": "Transfer",
+  "bill": "Patungan baru",
+  "billHint": "Bagi tagihan bareng teman",
+  "import": "Impor mutasi",
+  "importHint": "CSV atau PDF dari bank"
+}

@@ -2,6 +2,7 @@
 // main.ts and the test helpers set it once before any route or job runs.
 import type { Database } from '@finly/db';
 import type { Config } from '../config.ts';
+import { createLogger, loggerSettingsFromEnv } from './logger.ts';
 
 export interface Logger {
   info(obj: object | string, msg?: string): void;
@@ -31,13 +32,11 @@ export function config(): Config {
   return getContext().config;
 }
 
-export function log(): Logger {
-  return current?.log ?? consoleLogger;
-}
+let fallback: Logger | null = null;
 
-export const consoleLogger: Logger = {
-  info: (o, m) => console.log(m ?? o),
-  warn: (o, m) => console.warn(m ?? o),
-  error: (o, m) => console.error(m ?? o),
-  debug: () => {},
-};
+/** The context logger, or a JSON logger configured from the environment before the context exists. */
+export function log(): Logger {
+  if (current) return current.log;
+  fallback ??= createLogger(loggerSettingsFromEnv(process.env));
+  return fallback;
+}

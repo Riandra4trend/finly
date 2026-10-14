@@ -13,6 +13,7 @@ import { BalanceMismatch } from '@/features/capture-setup/BalanceMismatch';
 import { importKeys, importsApi, useImport } from '@/features/imports/api';
 import { Chip } from '@/features/money/components/Visuals';
 import { errorMessage } from '@/lib/errors';
+import { NOT_SET } from '@/lib/format';
 import { queryClient } from '@/lib/queryClient';
 import { Amount, Badge, Button, Card, Icon, QueryState, Screen, SegmentedControl, SwitchRow, Text, TextField, toast, useTheme, type BadgeTone } from '@/ui';
 
@@ -182,10 +183,10 @@ function RowLine({ row, done, excluded, onToggle }: { row: ImportRow; done: bool
       {selectable ? <Icon name={excluded ? 'square-outline' : 'checkbox'} color={excluded ? 'textMuted' : 'primary'} /> : <View style={{ width: 22 }} />}
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <Text variant="body" numberOfLines={2}>
-          {row.description || '—'}
+          {row.description || NOT_SET}
         </Text>
         <Text variant="small" color="textMuted">
-          {row.date ?? '—'}
+          {row.date ?? NOT_SET}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: spacing.xxs }}>

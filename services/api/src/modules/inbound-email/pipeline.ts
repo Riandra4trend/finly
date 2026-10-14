@@ -15,6 +15,7 @@ import { log } from '../../core/context.ts';
 import { decryptField, encryptField, sha256Hex } from '../../core/crypto.ts';
 import { db } from '../../core/db.ts';
 import { isUniqueViolation } from '../../core/errors.ts';
+import { serializeError } from '../../core/log.ts';
 import { activeAddress, ensureAddress, resolveRecipient } from './address.ts';
 import { verifyMail, type MailContext } from './authenticate.ts';
 import { extractConfirmation, isConfirmationSender, storeConfirmation } from './confirmation.ts';
@@ -108,7 +109,7 @@ export async function processInboundEmail(delivery: InboundDelivery): Promise<In
   }
 
   const results = candidates.length > 0 ? await ingestAndRecord(userId, emailId, candidates, verified) : [];
-  log().info({ code: 'inbound_email_accepted', emailId, verified, parsed: candidates.length > 0 }, 'inbound email accepted');
+  log().info({ code: 'inbound_email_accepted', emailId, verified, parsed: candidates.length > 0 }, 'inbound_email_accepted');
   const failed = results.length > 0 && isPipelineFailure(results);
   return { outcome: 'accepted', emailId, verified, status: candidates.length === 0 ? 'unparsed' : failed ? 'ingest_failed' : 'parsed', results };
 }
@@ -154,7 +155,7 @@ async function ingestAndRecord(userId: string, emailId: string, candidates: Capt
   try {
     results = await ingest(userId, candidates, { verified });
   } catch (error) {
-    log().error({ code: 'inbound_ingest_failed', emailId, err: error instanceof Error ? error.name : 'unknown' }, 'inbound email ingest failed');
+    log().error({ code: 'inbound_ingest_failed', emailId, err: serializeError(error) }, 'inbound_ingest_failed');
     results = candidates.map((c) => ({ clientId: c.clientId, candidateId: null, status: 'rejected' as const, dedupeGroupId: null, reason: 'ingest_failed' }));
   }
   const failed = isPipelineFailure(results);

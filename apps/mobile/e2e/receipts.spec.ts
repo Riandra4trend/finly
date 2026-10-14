@@ -10,6 +10,8 @@
 // (overlays, row selection, reconciliation badge).
 import { expect, test, type Page, type Route } from '@playwright/test';
 
+import { completeOnboarding } from './identityFlows';
+import { MOCK_PIN } from './identityMock';
 import { API_URL, mockApi, useRealApi } from './mockApi';
 
 /** The DEMO receipt image rendered by services/api (fixtures:receipts). */
@@ -174,7 +176,7 @@ test.describe('receipts with a mocked API', () => {
     await page.getByTestId('sign-in-submit').click();
     const code = (await page.getByTestId('verify-dev-code').innerText()).match(/\d{6}/)?.[0];
     await page.getByTestId('verify-code').fill(code!);
-    await page.getByTestId('onboarding-finish').click();
+    await completeOnboarding(page, { displayName: 'Andi Demo', pin: MOCK_PIN });
     await expect(page.getByTestId('beranda-screen')).toBeVisible();
 
     await page.goto(`/bills/${billId}/scan`);

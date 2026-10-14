@@ -4,7 +4,7 @@ import { useT } from '@finly/i18n/react';
 import type { CategoryView, TransactionView } from '@finly/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, SectionList, View } from 'react-native';
+import { RefreshControl, SectionList, View } from 'react-native';
 
 import { invalidateMoney, moneyApi, useAccounts, useTransactions, type TransactionFilters } from '@/features/money/api';
 import { CategoryPicker } from '@/features/money/components/Pickers';
@@ -159,7 +159,7 @@ export default function TransaksiScreen() {
         }
         ListFooterComponent={
           query.hasNextPage ? (
-            <View style={{ padding: spacing.lg }}>
+            <View style={{ padding: spacing.lg, paddingBottom: 96 }}>
               <Button label={t('list.loadMore')} variant="ghost" loading={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />
             </View>
           ) : (
@@ -189,6 +189,7 @@ export default function TransaksiScreen() {
     <Screen
       title={t('title')}
       edges={['top']}
+      width="content"
       scroll={false}
       padded={false}
       testID="transaksi-screen"
@@ -226,32 +227,6 @@ export default function TransaksiScreen() {
       }
     >
       {body}
-      {!selecting ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('list.add')}
-          onPress={() => router.push('/transactions/new')}
-          testID="transaksi-add"
-          style={({ pressed }) => ({
-            position: 'absolute',
-            right: spacing.lg,
-            bottom: spacing.lg,
-            width: 56,
-            height: 56,
-            borderRadius: 28,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: pressed ? colors.primaryPressed : colors.primary,
-            shadowColor: '#000',
-            shadowOpacity: 0.2,
-            shadowRadius: 6,
-            shadowOffset: { width: 0, height: 2 },
-            elevation: 4,
-          })}
-        >
-          <Icon name="add" size={30} color="onPrimary" />
-        </Pressable>
-      ) : null}
 
       <FilterSheet visible={showFilters} value={filters} onClose={() => setShowFilters(false)} onApply={setFilters} />
       <CategoryPicker

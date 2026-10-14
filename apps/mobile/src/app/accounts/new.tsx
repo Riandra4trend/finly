@@ -31,6 +31,7 @@ export default function NewAccountScreen() {
           creditLimitMinor: values.creditLimitMinor,
           statementDay: values.statementDay ? Number(values.statementDay) : null,
           dueDay: values.dueDay ? Number(values.dueDay) : null,
+          purpose: values.purpose || null,
         },
         ids.key,
       );

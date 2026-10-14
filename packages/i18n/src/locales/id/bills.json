@@ -334,6 +334,16 @@
     "self_claim_off": "Pemilihan item sudah ditutup.",
     "only_creator_can_edit": "Hanya pembuat tagihan yang bisa mengubahnya.",
     "category_not_found": "Kategori tidak ditemukan.",
-    "paying_account_already_set": "Akun pembayaran sudah dipilih."
+    "paying_account_already_set": "Akun pembayaran sudah dipilih.",
+    "bill_needs_payer": "Pilih siapa yang membayar, atau tambahkan dirimu ke tagihan.",
+    "duplicate_item": "Ada item ganda.",
+    "duplicate_participant": "Orang yang sama ada dua kali.",
+    "duplicate_assignment": "Ada item yang dibagi ke orang yang sama dua kali.",
+    "duplicate_charge": "Ada biaya tambahan yang tercatat dua kali.",
+    "duplicate_discount": "Ada diskon yang tercatat dua kali.",
+    "duplicate_payer": "Pembayar yang sama tercatat dua kali.",
+    "item_not_found": "Item ini sudah tidak ada.",
+    "not_a_payer": "Hanya yang ikut membayar yang bisa memilih akun pembayaran.",
+    "only_creator_can_publish": "Hanya pembuat tagihan yang bisa menerbitkan tagihan ini."
   }
 }

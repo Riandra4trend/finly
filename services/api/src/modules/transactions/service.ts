@@ -59,6 +59,8 @@ import { getFile, signedFileUrl } from '../../core/files.ts';
 import { postEntry, reverseEntry } from '../../core/ledger.ts';
 import { decodeCursor, encodeCursor } from '../../core/pagination.ts';
 import { categoryMap, withChildren } from '../categories/service.ts';
+import { autoConfirmedEntries } from './auto-confirmed.ts';
+import { locationColumns, locationColumnsOf, locationOf } from './location.ts';
 import { dayEnd, dayStart, localDay } from './time.ts';
 
 export type EntryRow = typeof journalEntries.$inferSelect;
@@ -178,7 +180,7 @@ function categoryRef(c: CategoryView | undefined) {
   return c ? { id: c.id, code: c.code, kind: c.kind, nameId: c.nameId, nameEn: c.nameEn, icon: c.icon, color: c.color } : null;
 }
 
-export function computeView(e: EntryRow, lines: LineMap, books: Books, flags: { refunded: boolean; adjusted: boolean }): Computed {
+export function computeView(e: EntryRow, lines: LineMap, books: Books, flags: { refunded: boolean; adjusted: boolean; autoConfirmed: boolean }): Computed {
   let spend = 0;
   let income = 0;
   let ownIn = 0;
@@ -273,6 +275,7 @@ export function computeView(e: EntryRow, lines: LineMap, books: Books, flags: { 
     type,
     status: e.status,
     source: e.source,
+    autoConfirmed: flags.autoConfirmed,
     occurredAt: e.occurredAt.toISOString(),
     day: localDay(e.occurredAt, books.timezone),
     description: e.description,
@@ -289,6 +292,7 @@ export function computeView(e: EntryRow, lines: LineMap, books: Books, flags: { 
     badges,
     links: { billId: e.billId, settlementId: e.settlementId, obligationId: e.obligationId, refundOfEntryId: e.refundOfEntryId },
     attachmentFileId: e.attachmentFileId,
+    location: locationOf(e),
     editable,
     deletable,
   };
@@ -322,7 +326,10 @@ export async function buildViews(executor: DbOrTx, books: Books, rows: readonly 
   const ids = rows.map((r) => r.id);
   const { lines, adjusted } = await effectiveLines(executor, books.userId, ids);
   const refunded = new Set((await activeRefunds(executor, books.userId, ids)).map((r) => r.refundOf));
-  return rows.map((r) => computeView(r, lines.get(r.id) ?? new Map(), books, { refunded: refunded.has(r.id), adjusted: adjusted.has(r.id) }));
+  const autoConfirmed = await autoConfirmedEntries(executor, books.userId, rows);
+  return rows.map((r) =>
+    computeView(r, lines.get(r.id) ?? new Map(), books, { refunded: refunded.has(r.id), adjusted: adjusted.has(r.id), autoConfirmed: autoConfirmed.has(r.id) }),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -521,14 +528,24 @@ export async function transactionDetail(executor: DbOrTx, userId: string, id: st
 
   // Provenance: the capture that created or matched any version, else manual entry.
   const [capture] = await executor
-    .select({ channel: captureCandidates.channel, sourceCode: captureCandidates.sourceCode, occurredAt: captureCandidates.occurredAt })
+    .select({
+      channel: captureCandidates.channel,
+      sourceCode: captureCandidates.sourceCode,
+      occurredAt: captureCandidates.occurredAt,
+      autoConfirmRuleId: captureCandidates.autoConfirmRuleId,
+    })
     .from(captureLinks)
     .innerJoin(captureCandidates, eq(captureCandidates.id, captureLinks.captureCandidateId))
     .where(and(inArray(captureLinks.journalEntryId, chainIds), eq(captureCandidates.userId, userId)))
     .limit(1);
   let provenance: TransactionDetail['provenance'];
   if (capture) {
-    provenance = { channel: capture.channel, sourceName: await sourceName(executor, capture.sourceCode), at: capture.occurredAt.toISOString() };
+    provenance = {
+      channel: capture.channel,
+      sourceName: await sourceName(executor, capture.sourceCode),
+      at: capture.occurredAt.toISOString(),
+      autoConfirmed: capture.autoConfirmRuleId !== null,
+    };
   } else {
     const first = oldest ?? root;
     provenance = { channel: CHANNEL_OF_SOURCE[first.source] ?? first.source, sourceName: null, at: first.createdAt.toISOString() };
@@ -686,6 +703,7 @@ export async function createTransaction(userId: string, input: CreateInput): Pro
           tags: input.tags,
           attachmentFileId: input.attachmentFileId ?? null,
           categoryId: input.type === 'transfer' ? transferCategory : categoryId,
+          ...locationColumns(input.location),
         })
         .where(eq(journalEntries.id, result.entryId));
     }
@@ -841,6 +859,7 @@ export async function editTransaction(userId: string, id: string, input: EditInp
     note,
     ...(input.tags !== undefined ? { tags: input.tags } : {}),
     ...(input.attachmentFileId !== undefined ? { attachmentFileId: input.attachmentFileId ?? null } : {}),
+    ...(input.location !== undefined ? locationColumns(input.location) : locationColumnsOf(root)),
   };
   const transferCategory = categoryByCode(books, CATEGORY.transferAntarAkun).id;
 

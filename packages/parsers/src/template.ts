@@ -69,6 +69,9 @@ export const ParserTemplate = z.object({
 export type ParserTemplate = z.infer<typeof ParserTemplate>;
 export type ParserTemplateInput = z.input<typeof ParserTemplate>;
 
+/** An auto-confirm rule may record a capture only when its amount and direction reach this confidence; the heuristic extractor never does. */
+export const AUTO_CONFIRM_MIN_CONFIDENCE = 0.9;
+
 /** One captured text as the listener, a share or an email gives it. */
 export interface CaptureText {
   text: string;

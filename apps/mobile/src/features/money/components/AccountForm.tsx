@@ -21,10 +21,11 @@ export interface AccountFormValues {
   creditLimitMinor: number | null;
   statementDay: string;
   dueDay: string;
+  purpose: string;
 }
 
 export function emptyAccountValues(subtype: AccountSubtype): AccountFormValues {
-  return { subtype, registryEntryId: null, name: '', accountHint: '', openingBalanceMinor: null, creditLimitMinor: null, statementDay: '', dueDay: '' };
+  return { subtype, registryEntryId: null, name: '', accountHint: '', openingBalanceMinor: null, creditLimitMinor: null, statementDay: '', dueDay: '', purpose: '' };
 }
 
 const REGISTRY_KIND: Partial<Record<AccountSubtype, 'bank' | 'ewallet'>> = { bank: 'bank', ewallet: 'ewallet', credit_card: 'bank', paylater: 'ewallet' };
@@ -157,7 +158,7 @@ export function AccountForm({
     const day = (v: string) => (v ? Number(v) : null);
     for (const d of [day(values.statementDay), day(values.dueDay)]) if (d !== null && (!Number.isInteger(d) || d < 1 || d > 31)) return setError(t('accounts.dayPlaceholder'));
     setError(null);
-    onSubmit({ ...values, name: values.name.trim() });
+    onSubmit({ ...values, name: values.name.trim(), purpose: values.purpose.trim() });
   };
 
   return (
@@ -172,6 +173,7 @@ export function AccountForm({
         />
       ) : null}
       <TextField label={t('accounts.name')} placeholder={t('accounts.namePlaceholder')} value={values.name} onChangeText={(v) => set('name', v)} maxLength={60} testID="account-name" />
+      <TextField label={t('accounts.purpose')} placeholder={t('accounts.purposePlaceholder')} value={values.purpose} onChangeText={(v) => set('purpose', v)} maxLength={40} testID="account-purpose" />
       {values.subtype === 'bank' || values.subtype === 'ewallet' || hasCredit || values.subtype === 'emoney_card' ? (
         <TextField
           label={t('accounts.hint')}

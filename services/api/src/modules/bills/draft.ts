@@ -19,7 +19,7 @@ import {
   receiptExtractions,
 } from '@finly/db';
 import { newId, SEN_PER_RUPIAH } from '@finly/domain';
-import { CircleSettings, type BillClaimInput, type BillCreateInput, type BillCreated, type BillDraftInput } from '@finly/validation';
+import { CircleSettings, type BillClaimInput, type BillCreateInput, type BillCreated, type BillDraftInput, type TProblemCode } from '@finly/validation';
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { areFriends, circleRole, isBlockedEitherWay } from '../../core/access.ts';
 import { db, type DbOrTx, type Tx } from '../../core/db.ts';
@@ -183,7 +183,7 @@ async function lockDraftForCreator(tx: Tx, userId: string, billId: string): Prom
   return bill;
 }
 
-function assertUnique(ids: readonly string[], code: string): void {
+function assertUnique(ids: readonly string[], code: TProblemCode): void {
   if (new Set(ids).size !== ids.length) throw errors.unprocessable(code);
 }
 

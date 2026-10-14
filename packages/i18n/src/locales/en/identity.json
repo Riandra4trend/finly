@@ -262,6 +262,7 @@
     "last_identity": "This is your only way to sign in. Add another one first.",
     "provider_not_configured": "This sign-in method is not available yet.",
     "invalid_id_token": "Sign-in failed. Try again.",
-    "account_deleted": "This account has been deleted."
+    "account_deleted": "This account has been deleted.",
+    "identity_not_found": "This sign-in method is no longer linked."
   }
 }

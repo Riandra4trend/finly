@@ -1,0 +1,43 @@
+# The Finly API on a DigitalOcean Droplet, reached only through a Cloudflare
+# Tunnel at finly-api.weaveward.com. docs/operations/deployment.md walks
+# through the setup. Two files sit next to this one on the Droplet, neither
+# committed:
+#   .env          compose settings: TUNNEL_TOKEN, FINLY_DATA_HOST_DIR, and
+#                 optionally FINLY_API_TAG
+#   .env.droplet  the API's settings, copied from .env.droplet.example
+name: finly
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    image: finly-api:${FINLY_API_TAG:-local}
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    env_file: .env.droplet
+    volumes:
+      - ${FINLY_DATA_HOST_DIR:?set FINLY_DATA_HOST_DIR in .env to the directory on the mounted DigitalOcean volume}:/data
+    ports:
+      - "127.0.0.1:4000:4000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.0
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env to the token of the finly-api tunnel}
+    depends_on:
+      api:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

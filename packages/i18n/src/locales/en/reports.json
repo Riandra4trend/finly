@@ -1,0 +1,41 @@
+{
+  "title": "Analysis Report",
+  "kind": {
+    "expense": "Spending",
+    "income": "Income"
+  },
+  "chooseKind": "Choose the report",
+  "chart": {
+    "label": "Chart type",
+    "bar": "Bar chart",
+    "donut": "Donut chart"
+  },
+  "distribution": {
+    "expense": "Largest Spending Categories",
+    "income": "Largest Income Categories"
+  },
+  "categories_one": "{{count}} Category",
+  "categories_other": "{{count}} Categories",
+  "totalOf": {
+    "expense": "Total Spending",
+    "income": "Total Income"
+  },
+  "all": {
+    "expense": "All Spending",
+    "income": "All Income"
+  },
+  "total": "Total",
+  "share": "{{pct}} of total",
+  "change": "{{pct}} vs last month",
+  "new": "New this month",
+  "others": "Other",
+  "barLabel": "{{name}}, {{pct}}",
+  "empty": {
+    "expense": "No spending this month yet.",
+    "income": "No income this month yet."
+  },
+  "comparison": {
+    "to_date": "Compared with last month up to the same date",
+    "full_month": "Compared with the whole month before"
+  }
+}

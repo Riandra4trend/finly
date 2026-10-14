@@ -298,6 +298,7 @@
     "nothing_to_acknowledge": "Nothing to record.",
     "invalid_capture_candidate": "The detected transfer no longer matches.",
     "occurred_at_in_future": "The transfer time cannot be in the future.",
-    "security_locked": "For your security, account changes are locked for 24 hours after a phone or email change."
+    "security_locked": "For your security, account changes are locked for 24 hours after a phone or email change.",
+    "obligation_has_no_debtor": "This debt isn't linked to anyone, so it can't be settled."
   }
 }

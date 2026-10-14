@@ -19,6 +19,7 @@ function toValues(a: AccountView): AccountFormValues {
     creditLimitMinor: a.creditLimitMinor,
     statementDay: a.statementDay ? String(a.statementDay) : '',
     dueDay: a.dueDay ? String(a.dueDay) : '',
+    purpose: a.purpose ?? '',
   };
 }
 
@@ -38,6 +39,7 @@ export default function EditAccountScreen() {
         creditLimitMinor: values.creditLimitMinor,
         statementDay: values.statementDay ? Number(values.statementDay) : null,
         dueDay: values.dueDay ? Number(values.dueDay) : null,
+        purpose: values.purpose || null,
         expectedVersion: account.version,
       });
       await invalidateMoney();

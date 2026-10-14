@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!--
+      viewport-fit=cover lets the app draw under notches (the app pads with the
+      safe-area insets); interactive-widget=resizes-content makes the on-screen
+      keyboard shrink the layout on Android browsers, so sticky footers stay visible.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>%WEB_TITLE%</title>
+    <!-- Installable on phones ("Tambahkan ke layar utama"): opens full screen without the browser bars. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <!-- The dark theme (design tokens ink900) paints before the app loads. -->
+    <meta name="theme-color" content="#111315" />
+    <!-- The react-native-web style reset (https://necolas.github.io/react-native-web/docs/setup/#root-element), sized to the dynamic viewport. -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      /* Mobile browsers: the dynamic viewport excludes the address and tool bars, so bottom tabs and footers are never hidden behind them. */
+      @supports (height: 100dvh) {
+        html,
+        body {
+          height: 100dvh;
+        }
+      }
+      body {
+        background-color: #111315;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Aktifkan JavaScript untuk memakai Finly. Enable JavaScript to use Finly.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

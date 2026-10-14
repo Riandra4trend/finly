@@ -16,3 +16,6 @@ export * from './receipts.ts';
 export * from './capture-review.ts';
 export { z } from 'zod';
 export * from './capture-channels.ts';
+export * from './problem.ts';
+export * from './location.ts';
+export * from './reports.ts';

@@ -93,9 +93,10 @@ test.describe('bills against the real API', () => {
     await signInByEmail(page, 'budi@example.com');
     await expect(page.getByTestId('bills-widget-utang-total')).not.toHaveText('Rp 0');
 
-    await page.getByTestId('tab-patungan').click();
+    await page.getByTestId('home-shortcut-patungan').click();
     await expect(page.getByTestId('patungan-screen')).toBeVisible();
-    await page.getByText(title).first().click();
+    // Beranda (still mounted under Patungan) lists the bill's posting too, so the tap is scoped to Patungan.
+    await page.getByTestId('patungan-screen').getByText(title).first().click();
     await expect(page.getByTestId('bill-participant-view')).toBeVisible();
     await expect(page.getByTestId('bill-role-participant')).toContainText('Kamu perlu bayar');
     await expect(page.getByTestId('bill-participant-headline')).toHaveText('Bayar Rp 30.000 ke Andi');
@@ -106,7 +107,7 @@ test.describe('bills against the real API', () => {
     await page.getByTestId('screen-back').click();
     await expect(page.getByTestId('patungan-screen')).toBeVisible();
     await page.getByTestId('patungan-view-draft').click();
-    await page.getByText('Pizza DEMO').first().click();
+    await page.getByTestId('patungan-screen').getByText('Pizza DEMO').first().click();
     await expect(page.getByTestId('bill-claim-screen')).toBeVisible();
     const item = page.getByTestId('bill-claim-item-1');
     const before = await item.getAttribute('aria-checked');

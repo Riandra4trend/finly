@@ -9,6 +9,6 @@ export default defineJob({
   everyMs: 60 * 60 * 1000,
   async run() {
     const purged = await purgeExpiredRaw();
-    if (purged > 0) log().info({ purged }, 'capture raw text purged');
+    if (purged > 0) log().info({ purged }, 'capture_raw_purged');
   },
 });

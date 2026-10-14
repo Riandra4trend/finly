@@ -1,4 +1,5 @@
 // Receipt scanning (F3 capture, processing and review; receipts stream).
+//   GET  /v1/receipts/engine            → ReceiptEngineInfo ({ mode: 'ai' | 'ocr', provider }: photos go to that AI provider)
 //   POST /v1/receipts/photos            multipart "image" → ReceiptPhoto (stored, quality check, duplicate hint)
 //   POST /v1/receipts/scans             { billId, fileIds, notifyWhenDone } → 201 ReceiptScan (queued)
 //   GET  /v1/receipts/scans             ?billId= | ?active=true → { items }
@@ -11,6 +12,7 @@
 import {
   IdParams,
   ReceiptDraftSaveInput,
+  ReceiptEngineInfo,
   ReceiptPhoto,
   ReceiptScan,
   ReceiptScanCreateInput,
@@ -21,10 +23,17 @@ import { authOf, requireAuth } from '../../core/auth.ts';
 import { defineModule } from '../../core/module.ts';
 import { readImagePart } from '../ocr/index.ts';
 import { cancelScan, createScan, listScans, notifyWhenDone, retryScan, saveScanDraft, scanView, uploadPhoto } from './service.ts';
+import { visionEngine } from './vision.ts';
 
 export default defineModule({
   name: 'receipts',
   routes(app) {
+    // The provider only: never keys, base URLs or model names.
+    app.get('/v1/receipts/engine', { preHandler: requireAuth, schema: { response: { 200: ReceiptEngineInfo } } }, async (): Promise<ReceiptEngineInfo> => {
+      const engine = visionEngine();
+      return engine ? { mode: 'ai', provider: engine.provider } : { mode: 'ocr', provider: null };
+    });
+
     app.post('/v1/receipts/photos', { preHandler: requireAuth, schema: { response: { 201: ReceiptPhoto } } }, async (request, reply) => {
       const { userId } = authOf(request);
       const { data, mime } = await readImagePart(request, 'image');

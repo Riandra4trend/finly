@@ -10,8 +10,10 @@
 import { useEffect, useEffectEvent } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
-import { API_URL } from '@/config';
+import { API_URL, API_URL_ISSUE } from '@/config';
 import { api } from '@/lib/api';
+import { log } from '@/lib/log';
+import { LOG_EVENT } from '@/lib/logEvent';
 import { useAuthStore } from '@/stores/auth';
 
 let socket: Socket | null = null;
@@ -31,7 +33,11 @@ export function getSocket(): Socket {
     });
     // An expired access token: refresh once, then reconnect with the new one.
     socket.on('connect_error', (error) => {
-      if (!/unauth|jwt|token/i.test(error.message)) return;
+      if (!/unauth|jwt|token/i.test(error.message)) {
+        // Socket.IO retries on its own, so a down API repeats this line: debug only (the status banner covers it).
+        log.debug(LOG_EVENT.SOCKET_CONNECT_FAILED, { errorName: error.name });
+        return;
+      }
       void api.refresh().then((ok) => {
         if (ok && useAuthStore.getState().status === 'signedIn') socket?.connect();
       });
@@ -41,6 +47,8 @@ export function getSocket(): Socket {
 }
 
 export function connectSocket(): void {
+  // A release build without a valid API URL has nowhere to connect (reported once by useApiStatusMonitor).
+  if (API_URL_ISSUE !== null) return;
   const s = getSocket();
   if (!s.connected) s.connect();
 }

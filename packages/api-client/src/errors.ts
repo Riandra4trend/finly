@@ -1,4 +1,6 @@
 // RFC 9457 problem details as the Finly API sends them (docs/API.md 1.7).
+// The codes are PROBLEM_CODE in @finly/validation, shared with the API.
+import { problemCodeForStatus } from '@finly/validation';
 
 export interface ProblemFieldError {
   path: string;
@@ -14,6 +16,8 @@ export interface Problem {
   code: string;
   detail?: string;
   traceId?: string;
+  /** The request id for support: from the body, else the x-request-id or cf-ray response header. */
+  requestId?: string;
   errors?: ProblemFieldError[];
   currentVersion?: number;
   currentStatus?: string;
@@ -56,25 +60,14 @@ export function isApiError(error: unknown, code?: string): error is ApiError {
   return error instanceof ApiError && (code === undefined || error.code === code);
 }
 
-const FALLBACK_CODES: Record<number, string> = {
-  400: 'validation_failed',
-  401: 'unauthenticated',
-  403: 'forbidden',
-  404: 'not_found',
-  409: 'invalid_state',
-  413: 'payload_too_large',
-  415: 'unsupported_media_type',
-  422: 'validation_failed',
-  423: 'security_locked',
-  429: 'rate_limited',
-  503: 'unavailable',
-};
-
-/** Normalises any error body (problem+json, plain JSON or text) into a Problem. */
+/**
+ * Normalises any error body (problem+json, plain JSON or text) into a Problem.
+ * A body without a code (a proxy or Cloudflare error page) gets the shared
+ * fallback for its status: gateway errors (502-504, 52x, 530) are unavailable.
+ */
 export function toProblem(status: number, body: unknown): Problem {
   const record = body !== null && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  const code =
-    typeof record['code'] === 'string' ? record['code'] : (FALLBACK_CODES[status] ?? 'internal_error');
+  const code = typeof record['code'] === 'string' ? record['code'] : problemCodeForStatus(status);
   return {
     ...(record as Partial<Problem>),
     type: typeof record['type'] === 'string' ? record['type'] : 'about:blank',

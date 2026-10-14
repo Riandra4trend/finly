@@ -1,0 +1,11 @@
+{
+  "title": "Record",
+  "subtitle": "What would you like to record?",
+  "expense": "Spending",
+  "income": "Income",
+  "transfer": "Transfer",
+  "bill": "New split bill",
+  "billHint": "Split a bill with friends",
+  "import": "Import a statement",
+  "importHint": "CSV or PDF from your bank"
+}
