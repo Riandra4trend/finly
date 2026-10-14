@@ -16,7 +16,7 @@
   "dependencies": {
     "@finly/domain": "workspace:*",
     "@finly/validation": "workspace:*",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@finly/tsconfig": "workspace:*",

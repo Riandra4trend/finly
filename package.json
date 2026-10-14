@@ -28,7 +28,7 @@
     "verify:affected": "turbo run typecheck lint test build --affected"
   },
   "devDependencies": {
-    "turbo": "2.11.4",
+    "turbo": "2.11.7",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
