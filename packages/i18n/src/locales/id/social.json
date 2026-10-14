@@ -436,6 +436,9 @@
     "invalid_photo": "Foto tidak valid. Coba pilih foto lain.",
     "consent_required": "Setujui pencocokan kontak dulu.",
     "invalid_push_token": "Token notifikasi tidak valid.",
-    "device_required": "Perangkat tidak dikenali. Coba masuk ulang."
+    "device_required": "Perangkat tidak dikenali. Coba masuk ulang.",
+    "already_owner": "Kamu sudah menjadi pemilik circle ini.",
+    "use_leave": "Untuk keluar sendiri, pakai Keluar dari circle.",
+    "notification_not_found": "Notifikasi ini sudah tidak ada."
   }
 }

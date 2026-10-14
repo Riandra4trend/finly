@@ -35,12 +35,30 @@ test('sign in with the dev OTP, onboard, browse tabs and sign out', async ({ pag
   await completeOnboarding(page, { displayName: 'Budi Demo', pin: MOCK_PIN });
 
   await expect(page.getByTestId('beranda-screen')).toBeVisible();
-  await expect(page.getByText('Halo, Budi Demo')).toBeVisible();
+  await expect(page.getByTestId('beranda-profile')).toHaveAttribute('aria-label', 'Akun Budi Demo');
 
-  for (const tab of ['transaksi', 'patungan', 'circle', 'akun'] as const) {
+  for (const tab of ['dompet', 'aktivitas', 'laporan', 'beranda'] as const) {
     await page.getByTestId(`tab-${tab}`).click();
     await expect(page.getByTestId(`${tab}-screen`)).toBeVisible();
   }
+  // Catat opens its choices as a sheet.
+  await page.getByTestId('tab-catat').click();
+  await expect(page.getByTestId('record-sheet')).toBeVisible();
+  await expect(page.getByTestId('record-sheet').getByTestId('connect-capture')).toBeVisible();
+  await page.getByTestId('record-sheet').getByRole('button', { name: 'Tutup' }).click();
+  await expect(page.getByTestId('record-sheet')).toBeHidden();
+  // Patungan, Circle and the full transaction list stay reachable.
+  for (const [shortcut, screen] of [['home-shortcut-patungan', 'patungan-screen'], ['home-shortcut-circle', 'circle-screen']] as const) {
+    await page.getByTestId('tab-beranda').click();
+    await page.getByTestId(shortcut).click();
+    await expect(page.getByTestId(screen)).toBeVisible();
+  }
+  await page.getByTestId('tab-aktivitas').click();
+  await page.getByTestId('aktivitas-search').click();
+  await expect(page.getByTestId('transaksi-screen')).toBeVisible();
+  await page.getByTestId('tab-beranda').click();
+  await page.getByTestId('beranda-profile').click();
+  await expect(page.getByTestId('akun-screen')).toBeVisible();
 
   // Language switch reaches every namespace.
   await page.getByTestId('pref-lang-en').click();
@@ -116,5 +134,7 @@ test('seeded DEMO user signs in against the real API', async ({ page }) => {
   expect(code).toBeTruthy();
   await page.getByTestId('verify-code').fill(code!);
   await expect(page.getByTestId('beranda-screen')).toBeVisible();
-  await expect(page.getByText('Halo, Andi')).toBeVisible();
+  // The redesigned Beranda names the signed-in user on the profile button instead of a greeting.
+  await expect(page.getByTestId('beranda-profile')).toHaveAttribute('aria-label', /^Akun Andi/);
+  await expect(page.getByTestId('home-net-worth')).toContainText('Rp');
 });

@@ -3,7 +3,15 @@
 // "Cek lagi" because the parser was unsure, and where each entry was read on
 // the image (for the overlay).
 import { newId, TAX_CHARGE_KINDS } from '@finly/domain';
-import { toWholeRupiah, type BBox, type BillChargeInput, type BillDiscountInput, type ParsedReceipt, type ReceiptDraft } from '@finly/validation';
+import {
+  receiptDraftTotals,
+  toWholeRupiah,
+  type BBox,
+  type BillChargeInput,
+  type BillDiscountInput,
+  type ParsedReceipt,
+  type ReceiptDraft,
+} from '@finly/validation';
 import { LOW_CONFIDENCE_THRESHOLD } from './parser.ts';
 
 export interface DraftFromParsed {
@@ -83,4 +91,10 @@ export function draftFromParsed(parsed: ParsedReceipt): DraftFromParsed {
     lowConfidenceIds: low,
     regions,
   };
+}
+
+/** The parse has items and a printed total, and its review draft adds up to that total ("Cocok dengan total struk"). */
+export function receiptReconciles(parsed: ParsedReceipt): boolean {
+  if (!parsed.total || parsed.items.length === 0) return false;
+  return receiptDraftTotals(draftFromParsed(parsed).draft).matches === true;
 }

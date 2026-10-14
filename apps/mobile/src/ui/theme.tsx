@@ -1,5 +1,10 @@
 import {
+  cardGradients,
+  chartColors,
   colors as tokenColors,
+  mapColors,
+  monogramColors,
+  onDataColors,
   radius,
   spacing,
   typography,
@@ -18,13 +23,15 @@ export interface Theme {
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
+  /** Data colours: chart series, account card gradients and monogram fills. */
+  data: { chart: readonly string[]; cards: typeof cardGradients; monograms: readonly string[]; on: typeof onDataColors; map: (typeof mapColors)['dark' | 'light'] };
 }
 
 function makeTheme(scheme: 'light' | 'dark'): Theme {
-  return { scheme, colors: tokenColors[scheme], spacing, radius, typography };
+  return { scheme, colors: tokenColors[scheme], spacing, radius, typography, data: { chart: chartColors, cards: cardGradients, monograms: monogramColors, on: onDataColors, map: mapColors[scheme] } };
 }
 
-const ThemeContext = createContext<Theme>(makeTheme('light'));
+const ThemeContext = createContext<Theme>(makeTheme('dark'));
 
 /** Light or dark from the user's preference (Akun → Tema), else the system. */
 export function ThemeProvider({ children }: { children: ReactNode }) {

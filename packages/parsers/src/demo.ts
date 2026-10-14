@@ -5,6 +5,8 @@
 import type { CaptureChannel } from '@finly/validation';
 import { ParserTemplate, type ParserTemplateInput } from './template.ts';
 import { zoneOffsetHours } from './normalize.ts';
+import { DEMO_PAYMENT_FIXTURES } from './demo-payment-fixtures.ts';
+import { DEMO_PAYMENT_TEMPLATE_INPUTS } from './demo-payments.ts';
 
 export interface DemoSource {
   code: string;
@@ -116,7 +118,7 @@ const DEMO_TEMPLATE_INPUTS: ParserTemplateInput[] = [
 ];
 
 /** DEMO parser templates (synthetic formats; validated against the schema at load). */
-export const DEMO_TEMPLATES: readonly ParserTemplate[] = DEMO_TEMPLATE_INPUTS.map((t) => ParserTemplate.parse(t));
+export const DEMO_TEMPLATES: readonly ParserTemplate[] = [...DEMO_TEMPLATE_INPUTS, ...DEMO_PAYMENT_TEMPLATE_INPUTS].map((t) => ParserTemplate.parse(t));
 
 // ---------------------------------------------------------------------------
 // Fixtures: DEMO texts with date placeholders, for tests and the simulator
@@ -200,6 +202,7 @@ export const DEMO_FIXTURES: readonly DemoFixture[] = [
     channel: 'paste',
     text: 'Pembayaran ke Bakmi Jaya sebesar Rp 45.000 berhasil pada {dd/mm/yyyy} {HH:mm}. Saldo: Rp 1.200.000',
   },
+  ...DEMO_PAYMENT_FIXTURES,
 ];
 
 const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];

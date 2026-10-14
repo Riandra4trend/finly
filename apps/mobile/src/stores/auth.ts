@@ -52,6 +52,21 @@ export const useAuthStore = create<AuthState>()((set) => ({
   },
 }));
 
+let markLoaded: () => void = () => undefined;
+
+/**
+ * Resolves once the saved session (or its absence) has been read at app
+ * start. The API client waits for it, so a screen opened by a deep link or a
+ * page reload never sends its first requests without the tokens.
+ */
+export const sessionLoaded = new Promise<void>((resolve) => {
+  markLoaded = resolve;
+});
+
+export function markSessionLoaded(): void {
+  markLoaded();
+}
+
 /** Reads the persisted session without contacting the server. */
 export async function readPersistedSession(): Promise<{ tokens: Tokens; user: Me | null } | null> {
   const tokens = await storage.getJson<Tokens>(TOKENS_KEY);

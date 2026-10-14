@@ -1,5 +1,210 @@
 # Progress
 
+## Redesign of the app and automatic capture of bank payments (2026-10-14, version 0.3.0)
+
+**Request.** The product owner asked for two things, with every existing feature (Circle, Patungan, receipts and OCR, settlement, the capture pipeline and the Review Inbox, security, notifications) kept working:
+- a redesign of the web and mobile app after six reference screenshots (Beranda, Dompet, Aktivitas, the transaction detail, Laporan as bars and as a donut), with a desktop layout from 1024 px
+- automatic recording of QRIS and transfer payments from bank notifications and emails, without weakening the safety rules: an account of what exists, what is missing and which real samples are needed
+
+Most of the redesign was written in an earlier session that stopped before verification (no screenshots, no journey run, no documentation, no version bump). This session reviewed it against the requirements, finished it, verified it and documented it. The dev servers that session left running (Expo on 8081 since 00:01, the API on 4000 since 00:13, both orphaned) were stopped.
+
+### What changed
+
+**Redesign (ADR-079)**
+- Dark first, with the colours sampled from the screenshots in `packages/design-tokens` (near-black background with a soft top gradient, raised grey cards, green income, soft red spending, the deep-blue active tab pill, the light-blue "+"), plus chart, card gradient, monogram and map colours. The big figures use light weights like the references (`hero` 38/400, `figure` 30/500; `Amount` and `Text` take a `weight`)
+- Phones: a floating tab bar with Beranda, Dompet, Catat (the "+", opening the record sheet), Aktivitas and Laporan. Transaksi, Patungan, Circle and Akun keep their routes; Patungan and Circle are on Beranda's shortcuts, in Akun and in the side navigation
+- Beranda: profile button, month pill, bell with a dot (unread notifications or waiting captures); Total Saldo with the change since last week; Keuanganmu with income and spending cards and Detail; the Review Inbox row and "Ringkasan analisismu siap"; the month's transactions by day with daily totals and a filter (Semua, Pengeluaran, Pemasukan, Transfer, Dari notifikasi & email)
+- Dompet: total across accounts, a card carousel with the hide-balance eye, Transfer and Akun Baru, and every account with its balance and purpose
+- Aktivitas: month calendar with activity dots and day filter, spending and income tiles that filter the list, transactions by date with totals
+- Transaction detail as a bottom sheet (dialog on tablets, right-hand panel on desktop): type pill, signed amount, title, category, account with purpose, full date and time, the payment location with a map preview, coordinates and "Buka Maps", where it came from, Ubah and Hapus
+- Laporan: Pengeluaran or Pemasukan, bars or donut (on phones the donut sits on the page as in the reference), the top five categories, every category with its share, a progress bar and the change against last month
+- Desktop from 1024 px: side navigation with the destinations, "Catat transaksi", Patungan, Circle, the Review Inbox and Notifikasi with counts; Beranda, Dompet, Aktivitas and Laporan in two columns (from the second pass also on tablets from 848 px, where the rail ends with Akun)
+- API: `GET /v1/reports/month`, `purpose` on accounts, `weekChangeMinor` in the money summary, `location` on transactions, `autoConfirmed` on every transaction and `provenance.autoConfirmed` (`docs/MVP-money.md`). The location columns and `purpose` reach existing databases through the additive schema bootstrap, tested in `packages/db/src/migration.test.ts`
+- Payment location: typed by hand, or taken from the device only when "Pakai lokasi saat ini" is tapped: the browser's geolocation on the web and, new in this session, `expo-location` 57.0.21 (MIT, the SDK 57 version) with the when-in-use permission on Android and iOS; its plugin adds no background, "always" or motion permission. The map preview is drawn on the device and links to OpenStreetMap; no map service is called
+- Account and bank badges are neutral monograms or icons with the name beside them
+- Finishing touches in this session: lighter typography, a round close button and the full date in the detail sheet, the donut without a card on phones, "Patungan" as the account line of a bill row without an account, the auto marker spelled out on wider windows, and the English "from a email" fixed
+
+**Automatic capture of bank payments (ADR-080)**
+- DEMO templates and fixtures for QRIS payments, outgoing transfers with a fee, incoming transfers and e-wallet payments and transfers, by notification and by email, plus the DEMO e-wallet sender domain `demo-ewallet.example`. All are labelled DEMO and exist only outside production
+- Capture markers (as corrected in the second pass): every transaction from a notification or an email carries a marker with a bell or envelope for its source. "Otomatis" ("Tercatat otomatis dari notifikasi" on wider windows, "Tercatat otomatis dari notifikasi oleh aturanmu" in the detail) appears only when an auto-confirm rule recorded it; a capture confirmed by hand says "Notifikasi" or "Email" ("Dari notifikasi", "Dari email"; "Dikonfirmasi di Review Inbox" in the detail)
+- The Review Inbox is reached from Beranda's row, the bell (the notification center opens with a Review Inbox card), the Beranda and Akun shortcuts and the side navigation. The Catat sheet and Dompet offer "Catat otomatis dari bank" (Notifikasi bank, Email bank)
+- The DEMO month seed gives Andi two captured payments: a Bank DEMO QRIS notification that his auto-confirm rule recorded, and a Dompet DEMO receipt email that he confirmed in the Review Inbox (the first pass called both "recorded automatically", which was wrong for the email)
+- New in this session: the path from a real sample to a verified template. `@finly/parsers` has a sample format, a redaction scan and `checkSample` (`src/corpus.ts`), empty `VERIFIED_TEMPLATES` and `VERIFIED_SAMPLES`, and a corpus test; the API serves verified templates in every environment; the auto-confirm threshold is one shared constant; the reference data refreshes the verified identifiers of existing capture sources (and can hold sender domains). The first pass did this only inside the DEMO seed steps; from the second pass the API does it at every start
+- `docs/capture-templates.md`: what happens today, the 48 samples to collect (BCA, Mandiri, BRI, BNI, GoPay, OVO, DANA, ShopeePay: a QRIS payment, an outgoing and an incoming transfer notification and the matching emails), the redaction rules, consent and the developer steps
+
+**What already existed for capture (checked in the code)**
+- Android: a Kotlin `NotificationListenerService` (`apps/mobile/modules/notification-capture`) that reads only allowlisted packages after in-app consent, queues their text privately and lets the app parse and upload it. The allowlist is the verified packages of the 16 sources in `CAPTURE_SOURCE_SEED` (BCA mobile, myBCA, Livin', BRImo, wondr and BNI Mobile, BSI, Jago, SeaBank, blu, OCTO, Permata ME, GoPay, OVO, DANA, ShopeePay and Shopee, LinkAja), each with a VERIFIED_FACTS id. Not compiled or run on a phone yet
+- Email: a rotatable per-user address, a webhook with a shared secret, mailauth DKIM, ARC, SPF and DMARC checks, a sender-domain allowlist (DEMO domains only; no real bank domain is verified), raw mail encrypted and deleted after 7 days, unverified mail never auto-confirmed
+- Parsing: data templates with Indonesian normalizers and a low-confidence heuristic; until this request, DEMO templates only for card debits and credits, top-ups and e-wallet payments, top-ups and incoming money
+- Review Inbox, auto-confirm rules (verified Android notification or DKIM-verified email, a remembered account mapping, amount and direction confidence of at least 0.9, category confidence of at least 0.5, no suggestion, not a transfer, and the user's rule for the source) and the notification plus email de-duplication (same direction and amount within 15 minutes with compatible hints and references; the later copy merges)
+- Consequence today: a real bank notification from an allowlisted app is read by the heuristic and always waits in the Review Inbox, and real bank email is dropped. Automatic recording of real payments needs the samples above
+- Gmail forwarding cannot be finished yet: Gmail mails a confirmation code to the Finly address, and Finly shows it only when `FORWARDING_CONFIRMATION_DETECTION` is on with Gmail's sender verified (off, GAP-045). Outlook rules need no code. `docs/capture-templates.md` asks for one Gmail confirmation email to unblock it
+
+### Second pass: fixes from the independent review
+
+An independent review of the first pass found no P0 or P1 problems, three P2 and ten P3. All were fixed:
+- **Redaction scan (P2):** account, card and virtual-account numbers grouped with spaces or hyphens (`0123-01-012345-50-1`, `123-00-1234567-8`, `4111 1111 1111 1111`) passed the scan; now any ten or more digits count, also when single spaces or hyphens group them. Dates and times are set aside first, and amounts grouped with dots or commas stay allowed. Made-up numbers are listed as the text writes them
+- **Verified identifiers in production (P2):** the refresh ran only inside the DEMO seed steps, which production never runs and the hosted copy (`SEED_ON_START=false`) skips, so "at the next start" was not true there, and production never seeded reference data at all. The API now refreshes the reference data at every start in every environment, before it listens (`prepareDatabase`, `services/api/src/runtime.test.ts`)
+- **Two columns from 1024 px (P2):** the pages switched at a content width of 900 px, so windows from 1024 to 1147 px got the sidebar with one column, contrary to this entry. One shared rule now decides (`twoColumns`, a content width of at least 760 px): from 1024 px with the sidebar and from 848 px with the rail. J17 now also checks 1024 x 768
+- **Device location:** the native reading gives up after 10 s and falls back to a position from the last minute, then to "unavailable"; a place name or address typed while the position loads is kept (the form applies the coordinates to its latest value)
+- **Tablet rail:** Akun is at its foot (`nav-akun`); J17 checks it at 800 px
+- **Templates against the real sources:** `sourceMismatches` and an API test hold every verified template and sample to the source codes, packages and sender domains in `CAPTURE_SOURCE_SEED`. The corpus tooling moved to the `@finly/parsers/corpus` and `@finly/parsers/samples` entry points, out of the phone bundle (checked: the Android bundle no longer contains it)
+- **Capture copy:** "Otomatis" only for entries a rule recorded (`autoConfirmed` on every transaction, following edits); waiting captures are "transaksi dari notifikasi atau email menunggu dicek"; the Beranda filter says "Dari notifikasi & email"; while no verified template exists, the Catat and Dompet card says that notifications from bank apps wait in the Review Inbox and that automatic recording and bank email follow once each bank's format is verified
+- **Donut:** each category is a ring-sector path with a gap and slightly rounded corners (26 px ring), so 6 to 9 percent shares keep an arc shape as in the reference, instead of turning into dots
+- **Copy quality:** plural keys for counts in both locales, one interpolated message per label (no two translations joined in code), the unused `connect.active` removed, and the app's "kamu" register on the new screens ("Keuanganmu", "Ringkasan analisismu siap")
+- **Test names:** the transfer test now says that it waits above the rule's limit; a new case shows a smaller transfer to the same person recorded automatically once its category was learned; the template test checks both channel directions
+- **Conventions:** the design tokens split into four files, descriptive file headers removed (constraints stay in ADR-079 and ADR-080; DEMO data files keep a one-line SYNTHETIC marker), both layouts written as typed `FC` constants
+- **Native launch colours:** dark splash and adaptive-icon background (`#111315`), the light scheme's primary blue for notifications (`#2566D6`); `userInterfaceStyle` stays `automatic` because Tema offers "Ikuti sistem" (ADR-079), and text inputs set `keyboardAppearance` from the theme
+- **Screen readers:** a transaction card says its signed amount (or "Jumlah disembunyikan" in Mode privasi), a detail row says "Kategori: Kopi & jajan", and the income and spending info icons are buttons that show their explanation
+
+### How the second pass was verified
+
+- Typecheck (`tsc --noEmit`) passes in all 10 packages; ESLint on the app (`src`, `e2e`) is clean; `pnpm --filter @finly/i18n check`: 17 namespaces match, all 240 problem codes have a message
+- Unit and integration tests: **529 pass** (`@finly/api` 248 in 30 files, `@finly/parsers` 89, `@finly/domain` 75, `@finly/mobile` 72, `@finly/api-client` 15, `@finly/validation` 14, `@finly/tsconfig` 11, `@finly/db` 5). New: the redaction cases and the source check (parsers +5), the start-up refresh (2), the source check against `CAPTURE_SOURCE_SEED` (2), the within-limit transfer (1), the native location timeout and fallback (2), the capture marker (1) and the donut geometry (3)
+- **Journeys** (fresh `db:reset`, `CI=1` Expo web, real API): **17/17 passed in 4.1 minutes**. J16 now filters "Dari notifikasi & email", finds "Otomatis" on the payment the rule recorded and opens its detail ("Tercatat otomatis dari notifikasi oleh aturanmu"); J17 also checks two columns on Beranda and Laporan at 1024 x 768 and the rail's Akun at 800 px
+- **Ledger audit** after the journeys: 107 journal entries (102 posted, 5 void), none unbalanced per currency, no zero-amount line, no posted entry without lines, 5 with a location, 2 captures confirmed by a rule. The API log of the journey run has no warning, error or fatal line
+- **Older per-stream specs against the real API** (fresh database, one run of all ten files): 27 passed, 5 skipped (mocked-only), 1 failed: `social.spec.ts` could not sign Citra in, because the API had answered 13 sign-in code requests with 429 by then (the per-number OTP limits; the run signs the DEMO users in many times). Rerun alone on a fresh database, `social.spec.ts` passed 2/2, so all 28 real-API tests pass
+- **Mocked suite** (`pnpm --filter @finly/mobile e2e`): 9 passed, 43 skipped
+- **Android JavaScript bundle**: `expo export --platform android --no-bytecode` builds (5.5 MB) with the new location fallback, and without the corpus tooling
+- **Screenshots** retaken with the seeded DEMO data on a fresh database (`docs/screenshots/redesign/`) and compared with the references again: the donut now shows separated arc segments like `6.png`, and Beranda shows the new copy. A throwaway spec (deleted afterwards) also checked both marker states and their detail lines, the income info toast, the Catat card's copy, 1024 x 768 Beranda and Laporan in two columns, the 800 px rail with Akun in one column and two columns at 900 px, and the spoken labels ("Kopi Senja Demo, -Rp 35.000, BCA, Tercatat otomatis dari notifikasi, 03:22")
+- The servers started for the checks were stopped, ports 4000 and 8081 are free, and the dev database is reset to the seeded DEMO data. The version stays 0.3.0: this pass belongs to the same uncommitted change
+
+### How the first pass was verified
+
+- Typecheck (`tsc --noEmit`) passes in all 10 packages; ESLint on the app (`src`, `e2e`) is clean; `pnpm --filter @finly/i18n check`: 17 namespaces match, all 240 problem codes have a message
+- Unit and integration tests: **513 pass** (`@finly/api` 243 in 28 files, `@finly/parsers` 84, `@finly/domain` 75, `@finly/mobile` 66, `@finly/api-client` 15, `@finly/validation` 14, `@finly/tsconfig` 11, `@finly/db` 5). New in this session: the corpus test (9), the seed refresh (1) and the native location reader with `expo-location` mocked (3)
+- `expo install --check`: `expo-location` matches SDK 57; 14 earlier pins have newer patch releases, unchanged here
+- Android JavaScript bundle: `expo export --platform android --no-bytecode` builds (12 MB) and contains the `expo-location` reader; nothing native was compiled
+- **Journeys** (Playwright on Expo web against the real API, fresh `db:reset`, `e2e/journeys`): **17/17 passed in 4.6 minutes** (J1 to J17 plus J11b), including J16 (the redesign on a 390 px phone: Beranda, the auto marker and filter, a payment location typed by hand and shown on the map preview, Dompet with the eye, Aktivitas filters, Laporan bars, donut and income, Catat to email forwarding) and J17 (the 1440 px desktop: sidebar, Catat dialog, two-column Beranda and Laporan, the detail as a side panel). An earlier full run passed 17/17 in 6.3 minutes; one run in between was void because Metro's file watcher crashed with `EMFILE` on Windows, so the final runs used `CI=1` (no watcher)
+- **Ledger audit** after the journeys: 107 journal entries (102 posted, 5 void), none unbalanced per currency, no zero-amount line, no posted entry without lines, 5 entries with a location
+- **Mocked suite** (`pnpm --filter @finly/mobile e2e`, API mocked in the browser): 9 passed, 43 skipped (they need the real API)
+- **Older per-stream specs against the real API** (`E2E_REAL_API=1`, never part of an earlier verification): **28 pass** (money 2, smoke 3, identity 5, capture-channels 4, capture-core 3, bills 2, lifecycle 5, receipts 1, settlement 1, social 2; their mocked-only tests are skipped). The first runs failed 7 of them, all on the specs' own selectors or timing, none on the app; fixed without dropping any step:
+  - `smoke.spec.ts`: the redesigned Beranda has no "Halo, Andi" greeting, so the test checks the profile button's label and the balance
+  - `bills.spec.ts`: Beranda now lists the bill's posting and stays mounted under Patungan, so the taps are scoped to the Patungan screen
+  - `money.spec.ts`: waits for the first account picker to close before opening the second, as J2 does
+  - `capture-core.spec.ts` (two places): the simulator clears its parse result after a send, so the template or "Tebakan umum" label is checked before sending
+  - `capture-channels.spec.ts`: 180 s per test, because the same DEMO user signs in again for each test and the OTP resend backoff grows
+  - `lifecycle.spec.ts`: after an edit the web keeps the earlier bill screen mounted, so the visible copy is checked, as J8 does
+  - `redesign-screenshots.spec.ts`: the tap that opens the detail is scoped to Aktivitas
+- **Screenshots** with the seeded DEMO data (fresh database) by `e2e/redesign-screenshots.spec.ts` in `docs/screenshots/redesign/`: `phone-beranda`, `phone-dompet`, `phone-aktivitas`, `phone-detail`, `phone-laporan-bar`, `phone-laporan-donut` (390 x 844) and `desktop-beranda`, `desktop-laporan` (1440 x 900). Each was compared side by side with the reference; the first comparison led to the lighter figures, the round close button, the full date, the donut without a card and the bill-row label above
+
+### Deliberate departures from the reference screens
+
+- A day's total keeps its sign (the net of the day), where the reference shows an unsigned total
+- The "vs bulan lalu" pills show rising spending as negative (soft red) and rising income as positive (green); the reference colours every pill green
+- Beranda keeps the Patungan, Circle, Review Inbox and Impor shortcuts, and Total Saldo keeps the privacy eye
+- The detail sheet's edit button says "Ubah", the word the rest of the app uses, where the reference says "Edit"
+- The system font is used (the reference appears to use a geometric typeface); badges are monograms, never bank logos
+- The copy says "kamu" ("Keuanganmu", "Ringkasan analisismu siap") where the references say "Anda", the register the rest of the app and the SPEC use
+- The DEMO accounts keep their seeded names (BCA, Mandiri, GoPay, Tunai), which the journeys use, instead of "Bank BCA" or "Dompet Tunai"
+
+### Not verified
+
+- Nothing native: no Android SDK, JDK or Xcode here, so the Kotlin listener, `expo-location` on a device (including the 10 s fallback, tested with the module mocked), the launch colours and the redesigned screens on Android and iOS are unchecked
+- Real bank formats and sender domains: none exist yet (GAP-045)
+
+### Next steps
+
+1. Product owner: collect the 48 samples in `docs/capture-templates.md` plus one Gmail forwarding-confirmation email, redacted, and note which app posted each notification and the email sender and DKIM domains
+2. Write and verify templates from them, add the sender domains with VERIFIED_FACTS ids, then set auto-confirm rules per source
+3. Build an Android development build to verify the listener, the location permission and the redesign on a device
+
+## Repository standard, operations docs and the Cloudflare deployment plan (2026-10-12)
+
+**Request.** The product owner asked for Finly to follow the shared engineering standard, with clear and safe logging and error messages, and to be deployed on Cloudflare under `weaveward.com`. This entry covers the repository-level part. The API and app changes made alongside it live in `services/api/src/core`, `apps/mobile/src/lib` and `apps/mobile/README.md`.
+
+### What changed
+
+- Agent rules: `AGENTS.md` keeps the MVP profile and adds the standard's rules (no em dashes, list items without a full stop, a version bump per change, PR templates, no AI attribution, owner authorship) and the logging and error policy. `CLAUDE.md` imports it
+- Version: the root `package.json` has `version` 0.2.0, which the API serves at `/health` and stamps on every log line, and the web build serves at `/health.json`
+- CI and tooling: `.github/workflows/ci.yml` (`pnpm verify` and the i18n check on the Node version in `.nvmrc`, pnpm through corepack), the PR and review templates, `.github/dependabot.yml`, a `Makefile` whose targets call pnpm, `lefthook.yml`, and a config-only `biome.json` (the repo-wide format waits until the work in progress is committed)
+- Deployment: `docs/operations/deployment.md` and ADR-078. The web app goes to Cloudflare Workers static assets at `finly.weaveward.com` and the API to a DigitalOcean Droplet behind a Cloudflare Tunnel at `finly-api.weaveward.com`, both behind Cloudflare Access until a real OTP provider exists. `docker-compose.droplet.yml`, `.env.droplet.example` and the manual `.github/workflows/deploy-web.yml` implement it
+- Logging: `docs/operations/logging.md`
+- `turbo.json` passes through `TRUST_PROXY`, `TRUST_CF_CONNECTING_IP`, `CAPTURE_RAW_RETENTION_DAYS`, `INBOUND_*`, `FORWARDING_*`, `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS` and `RECEIPT_AI_*`
+- The 200 em dashes in `docs/` are gone (the OPEN_QUESTIONS headings now read `GAP-NNN (KIND): title`), and README list items no longer end with a full stop
+
+### Verification
+
+- `pnpm verify`: 19 of 19 tasks passed, with 446 tests in 8 packages
+- `pnpm --filter @finly/i18n check`: 12 namespaces match, and all 240 problem codes have a message
+- `pnpm turbo run test:scrub`: 23 tests passed
+- `biome.json` checked with Biome 2.5.15: no diagnostics on the config. 574 files are in scope; 573 of them would be reformatted and 7 lint errors remain, both for the later format commit
+- Both workflows pass actionlint 1.7.12, and every YAML file parses
+- `.env.droplet.example` loads through the API's `loadConfig` once its secrets are filled in, and stops with the names of the empty ones otherwise
+- `wrangler@4.149.0 deploy --dry-run --config apps/mobile/wrangler.jsonc`, run from the repository root, resolved `apps/mobile/dist`
+
+### Not verified
+
+- Nothing was deployed: no Cloudflare or DigitalOcean credentials were used
+- `make` is not installed on this machine, so the targets' pnpm commands were run directly
+- Docker is not running here, so `docker-compose.droplet.yml` was parsed but never started
+
+## Responsive layout, AI receipt scanning and the web build on Vercel (2026-10-09)
+
+**Request.** The product owner reported three things and asked for fixes:
+- the layout is not dynamic, especially on phones;
+- receipt scanning for split bills is very poor, and they want the best model, usable from the apps and from a website hosted on Vercel;
+- the website should fit any device with good UI/UX.
+
+### What changed
+
+**Phone layout**
+- The root cause of the "not dynamic" phone layout: the amount field kept the browser's intrinsic `<input>` width, about 366 px at the title size. This pushed "Catat transaksi", transaction edit, the Review Inbox detail and the receipt review sideways by 41–68 px at 320–393 px.
+- Text inputs in rows now get `minWidth: 0`.
+- The bottom tab bar no longer cuts its labels.
+- The web app is sized to the dynamic viewport, so browser bars cannot hide the tabs.
+- iOS screens avoid the keyboard.
+
+**Responsive shell (ADR-077)**
+- Bottom tabs on phones, a side rail from 600 px, and a labelled side navigation from 1024 px. The navigation stays visible on pushed screens.
+- Screen width classes, dialogs instead of bottom sheets on wider windows, and web hover states.
+- Two-column Beranda; the receipt review shows the photo beside the list; the bill editor shows a live per-person summary; sign-in has a brand panel.
+- Desktop footers sit inline after the content.
+- Nested buttons removed: the receipt review rows and the Review Inbox widget.
+
+**AI receipt scanning (ADR-076, facts ML-01 to ML-06)**
+- `RECEIPT_AI_PROVIDER` sends the photos to a hosted vision model. Choices:
+  - `gemini`: default `gemini-3.7-flash`;
+  - `anthropic`: `claude-opus-5-5`, the most accurate;
+  - `openai-compatible`: Qwen3.6-27B (Apache-2.0) on DeepInfra or OpenRouter, the Vercel AI Gateway, and others.
+- tesseract.js plus the rules remain the fallback, so a scan always finishes.
+- `GET /v1/receipts/engine` lets the scan screen say that photos go to an AI provider, and the review shows "Dibaca AI".
+
+**Web build and Vercel**
+- `apps/mobile/public/index.html` and a web app manifest, with Finly icons and favicon, so the site is installable on phones.
+- The root `vercel.json` builds the static export. Deploy notes are in the README: deploy from the repository root, Corepack for pnpm 12, and `EXPO_PUBLIC_API_URL`.
+- The API needs a Node host with a disk, not Vercel, and cannot run in production mode until an OTP provider exists.
+
+### How it was verified
+
+- **Typecheck:** all 10 packages (`pnpm -r run typecheck`; turbo could not spawn in this session).
+- **Lint:** eslint on the app is clean.
+- **Locales:** `@finly/i18n check` reports 12 namespaces matching.
+- **Tests:** `pnpm -r run test`: **372 tests pass** (`@finly/api` 188 in 20 files, including 8 new in `vision.test.ts`; `@finly/domain` 75; `@finly/parsers` 62; `@finly/mobile` 24; `@finly/tsconfig` 11; `@finly/api-client` 5, 1 new; `@finly/validation` 4; `@finly/db` 3).
+- **Overflow audit:** a Playwright audit of 54 routes at 320, 360 and 393 px on the production web export, checking elements past the viewport, sideways-scrolled containers and nested buttons.
+  - Before: 4 routes overflowed, all from the amount field.
+  - After: 0 overflow and 0 nested buttons; the last nesting found, in the Review Inbox widget, was fixed and re-checked in code.
+- **Screenshots:** reviewed at 320, 360, 393, 820, 1280, 1440 and 1600 px.
+- **Desktop navigation:** checked with Playwright. Tab switches, actions, pushed and deep-linked screens back to tabs, and browser back all worked, with no page errors.
+- **E2E:** Playwright on Expo web (phone viewport, Pixel 7).
+  - Mocked suite: **9 passed**, 0 failed; the 39 real-API specs are skipped without `E2E_REAL_API`.
+  - Real-API journeys on a fresh database: **15/15 passed in 4.4 minutes**.
+  - Earlier runs on the way: J1 timed out on a cold dev server (the lazy Beranda bundles were still building), and J7 and J14 exposed the two bugs fixed below.
+  - Final re-check of Beranda, the transaction form and Patungan at 393 and 1440 px: 0 overflow, 0 nested buttons.
+
+### Fixes found during verification
+
+- `e2e/receipts.spec.ts`, mocked journey: still expected the one-step onboarding placeholder (`onboarding-finish` right after the code). It never reached the receipt screens after the 9-step identity onboarding was merged. It now walks the flow with `completeOnboarding`, like the bills and smoke specs.
+- "Tandai sudah bayar" (`/settle/<id>/paid`): the screen marked itself busy only after the proof upload had finished. A tap during the upload sent the payment without its proof; the J7 journey caught this on a slow upload. The screen is now busy from the moment a photo is chosen (`pickAndUpload` takes an `onPicked` callback), and the submit waits for an upload still in flight.
+- Deep links and page reloads: a screen loaded directly (for example `/imports`) sent its first requests before the saved session was read back, so they went out without the token. They got `401`, which is not retried, and the screen stayed empty; J14 caught this. The API client now takes a `ready` hook, and the app makes authenticated requests wait for `sessionLoaded`, which resolves once `bootstrapSession` has read the saved session. One new test in `@finly/api-client`.
+- Receipt review rows: `accessibilityState.selected` does not reach the DOM on React Native Web, so screen readers and the spec saw no selection. Rows now also set `aria-selected`, the same approach as the claim checkboxes (`aria-checked`).
+
+### Not verified
+
+- **AI engine:** no provider keys on this machine, so every test stubs `fetch`. Unverified until a key is set: whether each provider accepts the schema as sent, plus real accuracy, box quality, latency and cost. Run a bake-off on consented receipts and CORD before choosing the production provider (GAP-004).
+- **Native layouts:** no Xcode or Android SDK here, so the tablet rail on native, the iOS keyboard handling and Android edge-to-edge keyboard insets are unchecked.
+- **Vercel:** the configuration was not deployed from this machine.
+
 ## MVP overnight build (2026-09-29)
 
 **Result.** The MVP of P1 to P5 is built and merged on `build/overnight` (head `99f3a60` before this docs commit). It was built under the MVP profile (`docs/MVP.md`, ADR-071), which the product owner chose on 2026-09-28: no chat, no Flip or other payment handoff, and payment-method sharing per circle only. All 15 main journeys pass against the real API on Expo web, and the 363 critical tests pass. How to run it: `README.md`.

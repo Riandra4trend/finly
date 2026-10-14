@@ -12,7 +12,8 @@
     "fixtures:receipts": "node src/modules/receipts/fixtures/render.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:fast": "tsc7 --noEmit",
-    "test": "vitest run --maxWorkers=2"
+    "test": "vitest run --maxWorkers=2",
+    "test:scrub": "vitest run --maxWorkers=2 src/core/log.test.ts src/core/logger.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",
@@ -33,6 +34,7 @@
     "mailparser": "^3.9.29",
     "papaparse": "^5.7.0",
     "pdfjs-dist": "^6.3.289",
+    "pino": "^10.3.1",
     "pngjs": "^7.0.0",
     "sharp": "^0.35.5",
     "socket.io": "^4.8.4",

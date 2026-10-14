@@ -7,6 +7,7 @@ import { consentRecords, users } from '@finly/db';
 import { CONTACT_DISCOVERY_LIMITS, ContactDiscoveryStatus, ContactMatchRequest, ContactMatchResult, normalizePhone } from '@finly/validation';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { authOf, requireAuth } from '../../core/auth.ts';
+import { clientIp } from '../../core/client-ip.ts';
 import { blindIndex } from '../../core/crypto.ts';
 import { db } from '../../core/db.ts';
 import { errors } from '../../core/errors.ts';
@@ -56,7 +57,7 @@ export default defineModule({
       const { userId } = authOf(request);
       if (!(await hasConsent(userId))) throw errors.forbidden('consent_required');
       const phones = [...new Set(request.body.phones.map((p) => normalizePhone(p)).filter((p): p is string => p !== null))];
-      rateLimit(`contact-discovery-ip:${request.ip}`, 300, DAY_MS, phones.length);
+      rateLimit(`contact-discovery-ip:${clientIp(request)}`, 300, DAY_MS, phones.length);
       const { remaining } = rateLimit(dayKey(userId), CONTACT_DISCOVERY_LIMITS.perDay, DAY_MS, phones.length);
       if (phones.length === 0) return { matches: [], remainingToday: remaining };
       const hashes = new Map(phones.map((p) => [blindIndex(p, 'phone'), p]));

@@ -8,7 +8,7 @@
 //   rotated pair back), so the cache never presents a rotated refresh token;
 // - OTP requests carry a unique X-Forwarded-For (the API trusts the proxy header
 //   in development), so the per-IP limit is not shared between journeys.
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -160,9 +160,9 @@ const openPages = new Set<Page>();
  * Opens a new browser context signed in as the cached session `key` at `path`.
  * Unlocks the app lock with the PIN if it shows.
  */
-export async function openAs(browser: Browser, request: APIRequestContext, key: string, path = '/beranda', opts: { keepAwake?: boolean } = {}): Promise<Page> {
+export async function openAs(browser: Browser, request: APIRequestContext, key: string, path = '/beranda', opts: { keepAwake?: boolean; context?: BrowserContextOptions } = {}): Promise<Page> {
   const s = await session(request, key);
-  const context = await browser.newContext();
+  const context = await browser.newContext(opts.context);
   const page = await context.newPage();
   await page.addInitScript(
     ([tokens, user, keepAwake]) => {
@@ -221,6 +221,10 @@ export function toast(page: Page, text: string | RegExp) {
 }
 
 export const uniq = () => String(Date.now()).slice(-6);
+
+/** A phone (390 x 844) and a desktop (1440 x 900) window for the redesign journeys and screenshots. */
+export const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'id-ID', timezoneId: 'Asia/Jakarta' };
+export const DESKTOP: BrowserContextOptions = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'id-ID', timezoneId: 'Asia/Jakarta' };
 
 /** "Rp 1.250.000" -> 125000000 (minor units). */
 export function rupiahToMinor(text: string): number {

@@ -1,0 +1,23 @@
+# Build context for services/api/Dockerfile (BuildKit reads this file because it
+# sits next to the Dockerfile). Everything is excluded except the workspace
+# manifests and the sources the API runs.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/*/package.json
+!tooling/*/package.json
+!packages/*/package.json
+!packages/db/src
+!packages/domain/src
+!packages/parsers/src
+!packages/validation/src
+!services/*/package.json
+!services/api/src
+**/node_modules
+**/.data
+**/.turbo
+**/dist
+**/*.test.ts
+services/api/src/test

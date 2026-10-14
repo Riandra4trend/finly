@@ -36,4 +36,5 @@ export const modules: FinlyModule[] = [
   (await import('./review-inbox/index.ts')).default,
   (await import('./capture-rules/index.ts')).default,
   (await import('./sources/index.ts')).default,
+  (await import('./reports/index.ts')).default,
 ];

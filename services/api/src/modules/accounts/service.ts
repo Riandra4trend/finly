@@ -20,6 +20,7 @@ import { accountBalances, postEntry } from '../../core/ledger.ts';
 import { categoryMap } from '../categories/service.ts';
 import { loadBooks, USER_SUBTYPES } from '../transactions/service.ts';
 import { monthBounds } from '../transactions/time.ts';
+import { netWorthAt } from './net-worth.ts';
 
 type AccountRow = typeof ledgerAccounts.$inferSelect;
 type RegistryRow = typeof registryEntries.$inferSelect;
@@ -28,6 +29,7 @@ export type UpdateAccount = z.output<typeof AccountUpdateInput>;
 export type AdjustBalance = z.output<typeof BalanceAdjustmentInput>;
 
 const CURRENCY = 'IDR';
+const WEEK_MS = 7 * 86_400_000;
 
 export const isLiability = (subtype: string): boolean => LIABILITY_SUBTYPES.has(subtype as AccountSubtype);
 
@@ -49,6 +51,7 @@ function toView(a: AccountRow, ledgerBalance: number, registry: RegistryRow | un
     statementDay: a.statementDay,
     dueDay: a.dueDay,
     color: a.color,
+    purpose: a.purpose,
     sortOrder: a.sortOrder,
     isArchived: a.archivedAt !== null,
     version: a.version,
@@ -132,6 +135,7 @@ export async function createAccount(userId: string, input: CreateAccount): Promi
       statementDay: input.statementDay ?? null,
       dueDay: input.dueDay ?? null,
       color: input.color ?? null,
+      purpose: input.purpose || null,
       sortOrder: (last?.sortOrder ?? -1) + 1,
     });
     const opening = openingBalanceEntry({
@@ -159,6 +163,7 @@ export async function updateAccount(userId: string, id: string, input: UpdateAcc
   if (input.statementDay !== undefined) set.statementDay = input.statementDay ?? null;
   if (input.dueDay !== undefined) set.dueDay = input.dueDay ?? null;
   if (input.color !== undefined) set.color = input.color ?? null;
+  if (input.purpose !== undefined) set.purpose = input.purpose || null;
   if (input.sortOrder !== undefined) set.sortOrder = input.sortOrder;
   const updated = await db
     .update(ledgerAccounts)
@@ -275,11 +280,13 @@ export async function moneySummary(userId: string, now: Date = new Date()): Prom
       return c ? [{ category: { id: c.id, code: c.code, kind: c.kind, nameId: c.nameId, nameEn: c.nameEn, icon: c.icon, color: c.color }, spendMinor: r.spendMinor }] : [];
     });
 
+  const weekAgo = await netWorthAt(db, userId, new Date(now.getTime() - WEEK_MS));
   return {
     currency: CURRENCY,
     assetsMinor: assets,
     liabilitiesMinor: liabilities,
     netWorthMinor: assets - liabilities,
+    weekChangeMinor: assets - liabilities - weekAgo,
     byType: [...byType.values()],
     month: {
       month: thisMonth.key,

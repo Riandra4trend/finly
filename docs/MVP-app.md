@@ -59,6 +59,16 @@ Planned routes from `docs/MVP.md` are created by their owning streams: `/account
 
 Every screen renders `<Screen>`; the root Stack hides native headers. Pushed screens pass `back` (optionally a fallback href for deep links). Tab screens pass `edges={['top']}`.
 
+### Navigation after the redesign (2026-10-14, ADR-079)
+
+- The phone tab bar (`src/features/shell/TabBar.tsx`) shows Beranda, Dompet, Catat, Aktivitas and Laporan. Catat is the floating "+": it opens the record sheet (`src/features/record`), a bottom sheet on phones and a dialog on wider windows, and `/catat` shows the same options as a page
+- Transaksi, Patungan, Circle and Akun stay tab routes with their URLs, hidden from the bar (`HIDDEN_TABS` in `src/features/shell/navigation.ts`). Patungan and Circle are reachable from the Beranda shortcuts, Akun's shortcuts section and the side navigation; Akun from the profile button on Beranda
+- The side navigation (tablets and desktop) lists the same four destinations, the record action ("Catat transaksi") and "Buat patungan", then Patungan, Circle, the Review Inbox and Notifikasi with their counts. Its foot leads to Akun: the user row on desktop, an Akun item (`nav-akun`) on the tablet rail
+- The month pill's month (`src/features/money/selectedMonth.ts`) is not persisted: the app opens on the current month
+- `/transactions/<id>` is a transparent modal over the screen it came from (`TRANSACTION_SHEET` in `src/app/_layout.tsx`): a bottom sheet on phones, a dialog on tablets, a right-hand panel on desktop
+- The redesigned tab screens render `TabScreen` (`src/features/shell/TabScreen.tsx`): the soft gradient at the top, the header row, pull to refresh and the API status banner
+- Paths and transaction types used for navigation are named in `src/features/shell/routes.ts` (`ROUTES`, `transactionRoute()`, `newTransactionRoute()`)
+
 ## Data layer
 
 ```ts
@@ -113,12 +123,48 @@ Order bands are in each file's header comment. The shell's own entries: `shell.w
 
 ## UI kit (`@/ui`)
 
-`Screen`, `Text`, `Button`, `IconButton`, `TextField`, `AmountInput`, `Amount`, `ListItem`, `Card`, `Avatar`, `Badge`, `EmptyState`, `LoadingState`, `ErrorState`, `QueryState`, `Sheet` (bottom sheet or dialog), `confirm()` (promise-based dialog; `Alert.alert` does not work on web), `toast.show/success/error` (with an optional action such as undo), `SegmentedControl`, `SwitchRow`, `Divider`, `SectionHeader`, `Icon` (Ionicons), `useTheme()`. See `/dev/kit` for every component.
+`Screen`, `Text`, `Button`, `IconButton`, `TextField`, `AmountInput`, `Amount`, `ListItem`, `Card`, `Avatar`, `Badge`, `EmptyState`, `LoadingState`, `ErrorState`, `QueryState`, `Sheet` (bottom sheet or dialog), `confirm()` (promise-based dialog; `Alert.alert` does not work on web), `toast.show/success/error` (with an optional action such as undo), `SegmentedControl`, `SwitchRow`, `Divider`, `SectionHeader`, `Icon` (Ionicons), `Pill` (rounded pill buttons such as "Oktober 2026 ⌄"), `IconTile` (category and action tiles), `GradientFill` (the soft gradients of headers and account cards), `useTheme()`. See `/dev/kit` for every component.
 
-- Colors come from `useTheme().colors` (tokens in `packages/design-tokens`), light and dark. Never hard-code hex values in screens.
-- Money: always `<Amount value={minor} />` (formats "Rp 1.250.000", hides amounts in Mode privasi until tapped) and `<AmountInput value onChange />` (keypad with 000, rb, jt and comma; typing "50rb" or "1,2jt" works; emits minor units, whole rupiah). Amounts are integers in minor units; IDR is in sen (ADR-007: Rp 1 = 100). `src/lib/money.ts` is a thin adapter over `@finly/domain` (`formatRupiah`/`formatMoney`, `parseRupiah`, `copyableRupiah`); user input must be a non-negative whole rupiah amount.
-- Accessibility: every pressable has a role and label (icon-only buttons require `accessibilityLabel`), touch targets are at least 44 pt, errors use `accessibilityRole="alert"`.
-- Test ids: give primary controls a `testID` (`<feature>-<thing>`); React Native Web renders it as `data-testid` for Playwright.
+- Colors come from `useTheme().colors` (tokens in `packages/design-tokens`), light and dark; the app is dark first (ADR-079). Data colours (chart series, account card gradients, monogram fills, the map preview) come from `useTheme().data`. Never hard-code hex values in screens
+- Typography: the redesign's figures and titles are light. `Text` and `Amount` take `weight` to override a variant's weight; the big balances use the `hero` variant and the detail amount `figure`
+- Money: always `<Amount value={minor} />` (formats "Rp 1.250.000", hides amounts in Mode privasi until tapped) and `<AmountInput value onChange />` (keypad with 000, rb, jt and comma; typing "50rb" or "1,2jt" works; emits minor units, whole rupiah). Amounts are integers in minor units; IDR is in sen (ADR-007: Rp 1 = 100). `src/lib/money.ts` is a thin adapter over `@finly/domain` (`formatRupiah`/`formatMoney`, `parseRupiah`, `copyableRupiah`); user input must be a non-negative whole rupiah amount
+- Accessibility: every pressable has a role and label (icon-only buttons require `accessibilityLabel`), touch targets are at least 44 pt, errors use `accessibilityRole="alert"`
+- Test ids: give primary controls a `testID` (`<feature>-<thing>`); React Native Web renders it as `data-testid` for Playwright
+
+## Responsive layout (phones, tablets, desktop web; ADR-077)
+
+The same screens serve every window size. `useLayout()` from `@/ui` returns `{ width, height, windowClass, compact, sideNavWidth, twoColumns }`.
+
+| Window | Width | Navigation | Sheets |
+|---|---|---|---|
+| `compact` (phones) | < 600 px | bottom tabs | bottom sheets |
+| `medium` (tablets in portrait) | 600–1023 px | side rail (88 px), Akun at its foot | dialogs |
+| `expanded` (tablets in landscape, laptops, desktops) | ≥ 1024 px | labelled side navigation (248 px) | dialogs |
+
+**Side navigation**
+- It lives in the root layout (`src/features/shell/SideNav.tsx`) beside the root Stack, so pushed screens keep it. The tabs layout hides its tab bar from `medium` up.
+- Sections and hidden routes are defined in `src/features/shell/navigation.ts` (`MAIN_TABS`, `sectionOf`, `showsAppNavigation`, `openSection`).
+- When you add a top-level route segment, map it to a section in `SECTION_BY_SEGMENT`.
+
+**`Screen`**
+- `width` sets how wide the content column may grow: `'form'` (640, the default; forms and details), `'content'` (820; lists) or `'wide'` (1180; dashboards and two-pane screens).
+- On desktop (`expanded`), a scrolling screen's `footer` is rendered inline after the content. Elsewhere it stays a sticky bar; from `medium` up it is right-aligned and at most 420 px wide.
+- On iOS the body sits in a `KeyboardAvoidingView`.
+
+**Two panes**
+- The tab pages (Beranda, Dompet, Aktivitas, Laporan) use two columns when `twoColumns` is true: a content area (`width - sideNavWidth`) of at least `TWO_COLUMN_MIN_CONTENT` (760 px, `src/ui/layout.ts`), which is from 848 px with the rail and from 1024 px with the labelled side navigation
+- Other two-pane screens keep a threshold for their own content, for example the receipt review (900 px of content) and the bill editor with `LiveSummary` (1000 px). Render them with `scroll={false}` and one `ScrollView` per pane
+- Beranda shows the redesign's own sections (balance, Keuanganmu, the Review Inbox and analysis rows, shortcuts, Transaksi) and renders the other home widgets under "Untukmu", in the left column when it has two. The hero and Keuanganmu replace `money.balances` and `money.month` (`REPLACED_WIDGETS` in `src/app/(tabs)/beranda.tsx`); every other registry entry still renders
+
+**Layout rules**
+- Anything with `flex: 1` in a row that can hold long content needs `minWidth: 0`, and `TextInput`s always do: a web `<input>` keeps its intrinsic width and pushes a phone screen sideways.
+- Never put a button inside a button. React Native Web renders real `<button>` elements, and nesting them is invalid HTML. Make the row's tap area and its action buttons siblings.
+- Hover: wrap `Pressable` styles with `isHovered(state)` from `@/ui` for web hover feedback.
+
+**Web build**
+- `public/index.html` is the HTML template: dynamic viewport height, `viewport-fit=cover`, `interactive-widget=resizes-content`, and the manifest link.
+- `public/` is copied as is into the export, together with the web app manifest and icons.
+- Deployment is described in `docs/operations/deployment.md`: Cloudflare Workers static assets at `finly.weaveward.com`, with `vercel.json` kept as an alternative
 
 ## Copy (`@finly/i18n`)
 

@@ -1,49 +1,32 @@
 import { useT } from '@finly/i18n/react';
 import { Tabs } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { FC, ReactElement } from 'react';
 
-import { Icon, type IconName, useTheme } from '@/ui';
+import { HIDDEN_TABS, MAIN_TABS } from '@/features/shell/navigation';
+import { TabBar, type TTabBarProps } from '@/features/shell/TabBar';
+import { useLayout } from '@/ui';
 
-const TABS: { name: string; icon: IconName; iconActive: IconName }[] = [
-  { name: 'beranda', icon: 'home-outline', iconActive: 'home' },
-  { name: 'transaksi', icon: 'swap-vertical-outline', iconActive: 'swap-vertical' },
-  { name: 'patungan', icon: 'receipt-outline', iconActive: 'receipt' },
-  { name: 'circle', icon: 'people-outline', iconActive: 'people' },
-  { name: 'akun', icon: 'person-circle-outline', iconActive: 'person-circle' },
-];
-
-export default function TabsLayout() {
+const TabsLayout: FC = (): ReactElement => {
   const { t } = useT('shell');
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { compact } = useLayout();
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSubtle,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 62 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: 6 + insets.bottom,
-        },
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
-      }}
+      backBehavior="history"
+      tabBar={(props: TTabBarProps): ReactElement | null => (compact ? <TabBar {...props} /> : null)}
+      screenOptions={{ headerShown: false }}
     >
-      {TABS.map(({ name, icon, iconActive }) => (
-        <Tabs.Screen
-          key={name}
-          name={name}
-          options={{
-            title: t(`tabs.${name}`),
-            tabBarLabel: t(`tabs.${name}`),
-            tabBarButtonTestID: `tab-${name}`,
-            tabBarIcon: ({ focused }) => <Icon name={focused ? iconActive : icon} size={24} color={focused ? 'primary' : 'textSubtle'} />,
-          }}
-        />
-      ))}
+      {MAIN_TABS.map(
+        (tab): ReactElement => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: t(`tabs.${tab.name}`) }} />
+        ),
+      )}
+      {HIDDEN_TABS.map(
+        (name): ReactElement => (
+          <Tabs.Screen key={name} name={name} options={{ title: t(`tabs.${name}`) }} />
+        ),
+      )}
     </Tabs>
   );
-}
+};
+
+export default TabsLayout;

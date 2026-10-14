@@ -42,6 +42,14 @@ describe('database bootstrap and ledger invariants', () => {
     expect(sources[0]?.emailSenderDomains).toEqual([]);
   });
 
+  it('refreshes the verified identifiers of an existing source and keeps its switch', async () => {
+    const { db } = database;
+    await db.update(captureSources).set({ androidPackages: [], verifiedBy: [], emailSenderDomains: ['stale.example'], enabled: false }).where(eq(captureSources.code, 'dana'));
+    await seedReferenceData(db);
+    const [dana] = await db.select().from(captureSources).where(eq(captureSources.code, 'dana'));
+    expect(dana).toMatchObject({ androidPackages: ['id.dana'], verifiedBy: ['pkg-dana'], emailSenderDomains: [], enabled: false });
+  });
+
   it('accepts a balanced entry and rejects an unbalanced one at commit', async () => {
     const { db } = database;
     const { user, cash, exp } = await makeUserWithAccounts();

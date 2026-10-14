@@ -437,7 +437,7 @@ Pricing on Expo's page:
 - `withSQLiteVecExtension`: default false.
 - `customBuildFlags`.
 
-Other features: `enableChangeListener` with `addDatabaseChangeListener`, `SQLiteProvider`, `expo-sqlite/kv-store` (an AsyncStorage drop-in), the session extension (changesets) and a Drizzle Studio integration. SDK 56 moved blob columns to native `ArrayBuffer`. The SDK 58 beta says "libSQL support is removed — syncLibSQL() and libSQLOptions are gone".
+Other features: `enableChangeListener` with `addDatabaseChangeListener`, `SQLiteProvider`, `expo-sqlite/kv-store` (an AsyncStorage drop-in), the session extension (changesets) and a Drizzle Studio integration. SDK 56 moved blob columns to native `ArrayBuffer`. The SDK 58 beta says that libSQL support is removed and that `syncLibSQL()` and `libSQLOptions` are gone.
 
 - **Status:** verified. **Verdict:** confirmed.
 - **Spec:** section 4 apps/mobile, "SQLite (expo-sqlite with Drizzle) for cached ledger data, drafts and an outbox".
@@ -1041,6 +1041,80 @@ PostHog self-hosting is a "hobby" one-command Docker Compose deploy on a VM of a
 - **Implication for Finly:** Self-host Unleash from the unmodified official image on the existing PostgreSQL (15+). This avoids AGPL obligations and adds no MongoDB, and it covers parser-template rollout and kill switches. Record the licence change, the image-licence ambiguity and a "do not fork the server" rule in the ADR.
 
 ---
+
+### Receipt extraction models (checked 2026-10-08/09)
+
+Added for the receipt-scanning engine (ADR-076). The 2026-09-28 round had no model facts (GAP-004). Facts marked `verified` were re-read from the primary page on 2026-10-09; the others come from one research pass and were not independently re-checked.
+
+#### ML-01. Which Gemini models are current, and how are they called?
+
+`gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite` are stable; `gemini-3.1-pro-preview` and `gemini-3-flash-preview` are previews; the 2.0 and 2.5 series have limited access. `models.generateContent` (`POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`, header `x-goog-api-key`) is documented without a deprecation notice, with `generationConfig.responseMimeType`, `responseJsonSchema`, `thinkingConfig.thinkingLevel` and `mediaResolution`; the newer guides show the Interactions API (`/v1beta/interactions`). Gemini 3.7 and 3.8 Flash take the thinking levels `low`, `medium` and `high`. Structured output supports the JSON Schema types string, number, integer, boolean, object, array and null (nullable through type arrays), with `enum`, `minimum`/`maximum`, `required` and `additionalProperties`; very large or deeply nested schemas may be rejected. Images: inline data up to 20 MB per request; object detection returns `box_2d` as `[ymin, xmin, ymax, xmax]` normalized to 0–1000. Price of 3.7 and 3.8 Flash: $0.75 input and $3.75 output per 1M tokens through 2026-12-31, then $1.50 and $7.50 from 2027-01-01.
+
+- **Status:** verified. **Verdict:** confirmed.
+- **Spec:** F3 scanning.
+- **Sources:**
+  - <https://ai.google.dev/gemini-api/docs/models>
+  - <https://ai.google.dev/api/generate-content>
+  - <https://ai.google.dev/gemini-api/docs/structured-output>
+  - <https://ai.google.dev/gemini-api/docs/thinking>
+  - <https://ai.google.dev/gemini-api/docs/image-understanding>
+  - <https://ai.google.dev/gemini-api/docs/pricing>
+- **Implication for Finly:** `gemini-3.7-flash` through `generateContent` with a JSON schema is the default receipt engine (ADR-076). Map `box_2d` to image pixels. Re-check the price before 2027-01-01, when it doubles.
+
+#### ML-02. Which Claude models are current, and how is JSON output requested?
+
+API IDs `claude-fable-5-1` ($10/$50 per 1M tokens), `claude-opus-5-5` ($4/$20), `claude-sonnet-5-5` ($2/$10) and `claude-haiku-5-5` (from $0.10/$0.50); every current model takes image input; Claude Haiku 4.5 is now a legacy model. JSON output uses `output_config.format` with `type: "json_schema"`; every object needs `additionalProperties: false`; numeric and string constraints (`minimum`, `maximum`, `minLength`) are not supported. Opus 5.5 thinking cannot be disabled (effort `low` to `max`, default `medium`); check `stop_reason` for `refusal` and `max_tokens`.
+
+- **Status:** verified. **Verdict:** confirmed.
+- **Spec:** F3 scanning.
+- **Sources:**
+  - <https://platform.claude.com/docs/en/about-claude/models/overview>
+  - <https://platform.claude.com/docs/en/build-with-claude/structured-outputs>
+- **Implication for Finly:** `claude-opus-5-5` is the highest-accuracy option behind `RECEIPT_AI_PROVIDER=anthropic`. Validate replies with zod, because the schema sent to the API cannot carry numeric limits.
+
+#### ML-03. How do current models compare on OCR and structured extraction?
+
+Roboflow Vision Evals, OCR (page updated 2026-10-08, "Preliminary: single run" per model, 44 models): Claude Opus 5.5 high 79.9% overall (structured JSON 94.1%, text localisation 61.1%, $0.023 and 8.96 s per sample); Opus 5.5 low 78.3% (91.5%, $0.016, 5.94 s); Gemini 3.7 Flash high 78.8% (90.6%, localisation 59.2%, $0.010, 10.18 s); Gemini 3.8 Flash high 78.7% (90.9%, $0.036, 79.76 s); GPT-6 Astra low 77.8% (91.8%, localisation 75.5%); GPT-6.1 Sol high 75.8%; Qwen 3.8 Max low 74.0%; Claude Sonnet 5.5 low 66.3%; Gemini 3.5 Flash-Lite low 65.8%; Claude Haiku 5.5 high 65.3%. The eval has no receipt-specific or Indonesian set.
+
+- **Status:** verified (the leaderboard page; the numbers are the publisher's preliminary results). **Verdict:** confirmed.
+- **Spec:** F3 scanning.
+- **Sources:**
+  - <https://playground.roboflow.com/evals/ocr>
+- **Implication for Finly:** Gemini 3.7 Flash gives near-top accuracy at the lowest cost among the leaders; Opus 5.5 is the most accurate. Neither is measured on Indonesian receipts: run a bake-off on consented Finly receipts (and CORD, ML-06) before relying on one.
+
+#### ML-04. Which open-weight vision model is a candidate, and where can it be called?
+
+`Qwen/Qwen3.6-27B` is licensed Apache-2.0 and is a vision-language model ("Causal Language Model with Vision Encoder"); its model card self-reports OCRBench 89.4 and CC-OCR 81.2; thinking is disabled with `chat_template_kwargs: {"enable_thinking": false}` on OpenAI-compatible servers. DeepInfra lists it as multimodal with JSON output at $0.32 input and $3.20 output per 1M tokens.
+
+- **Status:** verified (licence, model type, card benchmarks, DeepInfra listing and price); partially_verified for the third-party OCRBench v2 board that places it first among open models (one research pass, <https://99franklin.github.io/ocrbench_v2/>). **Verdict:** confirmed.
+- **Spec:** F3 "open-source AI".
+- **Sources:**
+  - <https://huggingface.co/Qwen/Qwen3.6-27B>
+  - <https://deepinfra.com/Qwen/Qwen3.6-27B>
+- **Implication for Finly:** the open-weight option runs through `RECEIPT_AI_PROVIDER=openai-compatible` (DeepInfra, OpenRouter or a self-hosted vLLM server) with `RECEIPT_AI_EXTRA_BODY` turning thinking off. Self-hosting needs a GPU host, not Vercel.
+
+#### ML-05. What do the providers do with API inputs?
+
+Gemini API paid tier: prompts and responses are not used to improve products and are logged for a limited period for abuse detection; the unpaid tier is used to improve products and may be human-reviewed. Anthropic API: inputs and outputs are deleted within 30 days by default, are not used for training without express permission, and zero data retention is available by agreement. Vercel AI Gateway: does not retain prompts or outputs; per-request zero data retention on Pro and Enterprise. DeepInfra: does not store inputs or outputs or train on API data (except for the Google and Anthropic models it resells).
+
+- **Status:** partially_verified (one research pass; re-check before launch). **Verdict:** not re-checked.
+- **Spec:** F3; THREAT_MODEL data minimisation; cross-border transfers under UU 27/2022 (Compliance section).
+- **Sources:**
+  - <https://ai.google.dev/gemini-api/terms>
+  - <https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data>
+  - <https://vercel.com/docs/ai-gateway/capabilities/zdr>
+  - <https://docs.deepinfra.com/account/data-privacy>
+- **Implication for Finly:** receipt photos sent to an AI provider leave Indonesia. Use a paid tier only (never the free Gemini tier), list the provider in the cross-border transfer register, and tell users in the app that photos are read by an AI provider.
+
+#### ML-06. Is there a public set of Indonesian receipts for evaluation?
+
+CORD (Clova AI) holds Indonesian receipts split 800/100/100 under CC BY 4.0, labelled with fields such as `menu.cnt`, `menu.unitprice`, `subtotal.service_price`, `subtotal.tax_price` and `total.total_price`.
+
+- **Status:** partially_verified (one research pass). **Verdict:** not re-checked.
+- **Spec:** F3; GAP-004 accuracy target.
+- **Sources:**
+  - <https://github.com/clovaai/cord>
+- **Implication for Finly:** use the CORD test split plus consented Finly receipts for the engine bake-off; models may have seen CORD in training, so do not rely on it alone.
 
 ## Platform capabilities and store policies
 

@@ -45,6 +45,30 @@ describe('createApiClient', () => {
     expect(tokens.get()).toEqual({ accessToken: 'new', refreshToken: 'r2' });
   });
 
+  it('waits for ready() before an authenticated request reads the tokens (app start, deep links)', async () => {
+    const tokens = memoryTokens(null);
+    let restore!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      restore = () => {
+        tokens.set({ accessToken: 'saved', refreshToken: 'r1' });
+        resolve();
+      };
+    });
+    const seen: (string | null)[] = [];
+    const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      seen.push(`${new URL(String(url)).pathname} ${new Headers(init?.headers).get('Authorization')}`);
+      return json(200, { ok: true });
+    });
+    const api = createApiClient({ baseUrl: 'http://api.test', tokens, fetch, ready: () => ready });
+
+    const pending = api.get('/v1/accounts');
+    await api.get('/v1/guest/token', { auth: false });
+    expect(seen).toEqual(['/v1/guest/token null']);
+    restore();
+    await pending;
+    expect(seen).toEqual(['/v1/guest/token null', '/v1/accounts Bearer saved']);
+  });
+
   it('signs out when the refresh token is rejected', async () => {
     const tokens = memoryTokens({ accessToken: 'old', refreshToken: 'bad' });
     const onSignedOut = vi.fn();

@@ -26,8 +26,16 @@ Status: implemented on `mvp/money` for the MVP build profile (`docs/MVP.md`). Th
 | `POST /v1/categories/predict` | `{ merchant?, description?, amountMinor?, direction, isPersonTransfer? }` → `CategoryPrediction` |
 | `GET/POST /v1/category-rules`, `DELETE /v1/category-rules/:id` | Rules from corrections; `applyToSimilar` recategorizes past transactions with the merchant |
 | `GET /v1/tags` | `{ items: [{ name, count }] }` |
+| `GET /v1/reports/month?month=YYYY-MM` (reports module) | `MonthReport` (`packages/validation/src/reports.ts`): income and spending totals for the month in the user's timezone (this month without `month`), categories per kind with subcategories rolled into their parent, `shareBp` summing to 10000, `changePct` against last month (`comparison` `to_date` while the month runs, `full_month` for a past month; null when last month had nothing), and every day's sums and transaction count. `400` for a malformed month |
 
-Every change emits `invalidate` with keys `[['transactions'], ['accounts'], ['money']]` to the user's other devices.
+Every change emits `invalidate` with keys `[['transactions'], ['accounts'], ['money']]` to the user's other devices. The app keys the month report under `['money', 'report', month]`, so the same hint refreshes it.
+
+### Redesign additions (2026-10-14, ADR-079)
+
+- **Account purpose:** `purpose` (up to 40 characters, optional) on `AccountView`, `AccountCreateInput` and `AccountUpdateInput`, shown on the Dompet cards and list
+- **Week change:** `MoneySummary.weekChangeMinor` is net worth now minus net worth 7 days ago (posted entries only), shown as "dari minggu lalu" on Beranda
+- **Payment location:** `location` on `TransactionView` and `TransactionDetail` (`{ latitude, longitude, name, address, source: 'device' | 'manual' }` or null), and on `TransactionCreateInput` and `TransactionEditInput` (coordinates come in pairs, a place needs a name or coordinates, `device` needs coordinates; `null` on edit removes it). Stored as an annotation on the root entry, carried to the new version by a money edit, never logged
+- **Auto-confirmed captures:** `autoConfirmed` on every `TransactionView` (lists and detail) is true when one of the user's auto-confirm rules recorded the entry from a notification or an email without a review, also after a later edit superseded that version (`services/api/src/modules/transactions/auto-confirmed.ts` follows the edit chain to the capture link). `TransactionDetail.provenance.autoConfirmed` says the same about the capture behind the provenance line. The app shows "Otomatis" only for these entries and a neutral "Dari notifikasi" or "Dari email" for captures the user confirmed in the Review Inbox
 
 ## Model
 

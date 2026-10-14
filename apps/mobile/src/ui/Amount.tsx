@@ -6,7 +6,7 @@ import type { StyleProp, TextStyle } from 'react-native';
 import { formatMoney, type MinorAmount } from '@/lib/money';
 import { useUiStore } from '@/stores/ui';
 
-import { Text } from './Text';
+import { Text, type TextProps } from './Text';
 import type { ColorName } from './theme';
 
 export interface AmountProps {
@@ -19,6 +19,8 @@ export interface AmountProps {
   sign?: 'auto' | 'always' | 'never';
   /** Ignore Mode privasi (only for amounts the user is typing right now). */
   alwaysVisible?: boolean;
+  /** Overrides the variant's weight (the redesign's lighter figures). */
+  weight?: TextProps['weight'];
   style?: StyleProp<TextStyle>;
   testID?: string;
 }
@@ -34,6 +36,7 @@ export function Amount({
   tone = 'default',
   sign = 'auto',
   alwaysVisible = false,
+  weight,
   style,
   testID,
 }: AmountProps) {
@@ -62,6 +65,7 @@ export function Amount({
       <Text
         variant={variant}
         color="textMuted"
+        weight={weight}
         style={style}
         testID={testID}
         accessibilityRole="button"
@@ -74,7 +78,7 @@ export function Amount({
     );
   }
   return (
-    <Text variant={variant} color={color} style={[{ fontVariant: ['tabular-nums'] }, style]} testID={testID}>
+    <Text variant={variant} color={color} weight={weight} style={[{ fontVariant: ['tabular-nums'] }, style]} testID={testID}>
       {text}
     </Text>
   );

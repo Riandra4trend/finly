@@ -1,0 +1,77 @@
+// SYNTHETIC: formats for the DEMO sources only; they describe no real bank or e-wallet (GAP-045).
+import type { DemoFixture } from './demo.ts';
+
+export const DEMO_PAYMENT_FIXTURES: readonly DemoFixture[] = [
+  {
+    id: 'bank_qris',
+    label: 'Bank DEMO: bayar QRIS (notifikasi)',
+    sourceCode: 'demo_bank',
+    channel: 'android_notification',
+    title: 'Bank DEMO',
+    text: 'DEMO: Pembayaran QRIS Rp 35.000 ke KOPI SENJA DEMO dari rek xxxx1234 berhasil pada {dd/mm/yyyy} {HH:mm} WIB. Ref DMQ24681357.',
+  },
+  {
+    id: 'bank_qris_email',
+    label: 'Bank DEMO: QRIS yang sama lewat email',
+    sourceCode: 'demo_bank',
+    channel: 'email',
+    title: 'Pembayaran QRIS',
+    text: 'DEMO Bank - Pembayaran QRIS\nMerchant: KOPI SENJA DEMO\nNominal: IDR 35,000.00\nRekening: xxxx1234\nTanggal: {dd-MMM-yyyy} {HH:mm:ss} WIB\nNo. Referensi: DMQ24681357',
+  },
+  {
+    id: 'bank_transfer_out',
+    label: 'Bank DEMO: transfer keluar ke teman',
+    sourceCode: 'demo_bank',
+    channel: 'android_notification',
+    title: 'Bank DEMO',
+    text: 'DEMO: Transfer keluar Rp 500.000 ke BUDI SANTOSO dari rek xxxx1234 berhasil pada {dd/mm/yyyy} {HH:mm} WIB. Biaya Rp 2.500. Ref DMT13572468.',
+  },
+  {
+    id: 'bank_transfer_out_email',
+    label: 'Bank DEMO: bukti transfer keluar lewat email',
+    sourceCode: 'demo_bank',
+    channel: 'email',
+    title: 'Bukti Transfer',
+    text: 'DEMO Bank - Bukti Transfer\nJenis: Transfer Keluar\nNominal: IDR 500,000.00\nBiaya: IDR 2,500.00\nRekening: xxxx1234\nPenerima: BUDI SANTOSO\nTanggal: {dd-MMM-yyyy} {HH:mm:ss} WIB\nNo. Referensi: DMT13572468',
+  },
+  {
+    id: 'bank_transfer_in',
+    label: 'Bank DEMO: dana masuk dari klien',
+    sourceCode: 'demo_bank',
+    channel: 'android_notification',
+    title: 'Bank DEMO',
+    text: 'DEMO: Dana masuk Rp 2.500.000 dari PT KLIEN DEMO ke rek xxxx1234 pada {dd/mm/yyyy} {HH:mm} WIB. Ref DMI97531246.',
+  },
+  {
+    id: 'bank_transfer_in_email',
+    label: 'Bank DEMO: bukti dana masuk lewat email',
+    sourceCode: 'demo_bank',
+    channel: 'email',
+    title: 'Bukti Transfer',
+    text: 'DEMO Bank - Bukti Transfer\nJenis: Transfer Masuk\nNominal: IDR 2,500,000.00\nRekening: xxxx1234\nPengirim: PT KLIEN DEMO\nTanggal: {dd-MMM-yyyy} {HH:mm:ss} WIB\nNo. Referensi: DMI97531246',
+  },
+  {
+    id: 'wallet_payment',
+    label: 'Dompet DEMO: bayar di merchant',
+    sourceCode: 'demo_ewallet',
+    channel: 'android_notification',
+    title: 'Dompet DEMO',
+    text: 'DEMO Dompet: Pembayaran Rp 42.000 ke RESTO PADANG DEMO berhasil. {d MMM yyyy} {HH:mm}',
+  },
+  {
+    id: 'wallet_transfer_out',
+    label: 'Dompet DEMO: kirim uang ke teman',
+    sourceCode: 'demo_ewallet',
+    channel: 'android_notification',
+    title: 'Dompet DEMO',
+    text: 'DEMO Dompet: Kirim Rp 75.000 ke CITRA LESTARI berhasil. {d MMM yyyy} {HH:mm}',
+  },
+  {
+    id: 'wallet_qris_email',
+    label: 'Dompet DEMO: struk QRIS lewat email',
+    sourceCode: 'demo_ewallet',
+    channel: 'email',
+    title: 'Struk Pembayaran',
+    text: 'DEMO Dompet - Struk Pembayaran\nPembayaran QRIS ke: WARUNG BU SRI\nTotal: Rp25.000\nWaktu: {d MMM yyyy} {HH:mm}\nID Transaksi: DWQ11223344',
+  },
+];

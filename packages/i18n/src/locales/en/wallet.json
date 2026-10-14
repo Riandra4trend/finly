@@ -1,0 +1,17 @@
+{
+  "title": "Wallet",
+  "total": "Total Balance of All Accounts",
+  "cards": "Account cards",
+  "hide": "Hide balance",
+  "show": "Show balance",
+  "transfer": "Transfer",
+  "transferHint": "Move money",
+  "addAccount": "New Account",
+  "addAccountHint": "Add a wallet",
+  "list": "Accounts & Wallets",
+  "count_one": "{{count}} Account",
+  "count_other": "{{count}} Accounts",
+  "debt": "Bill",
+  "manage": "Manage accounts, including archived ones",
+  "empty": "No accounts yet. Add your bank accounts, e-wallets or cash."
+}

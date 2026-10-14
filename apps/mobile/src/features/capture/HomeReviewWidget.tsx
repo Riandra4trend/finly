@@ -29,7 +29,8 @@ export default function HomeReviewWidget() {
   ].filter(Boolean);
 
   return (
-    <Card title={t('widget.reviewTitle')} onPress={() => router.push('/review')} testID="capture-review-widget">
+    // The card opens the inbox itself only when it shows no button (a button inside a button is invalid on the web).
+    <Card title={t('widget.reviewTitle')} onPress={s.pendingCount ? undefined : () => router.push('/review')} testID="capture-review-widget">
       <View style={{ gap: spacing.xs }}>
         {s.pendingCount ? (
           <Text variant="bodyStrong" testID="capture-review-widget-count">

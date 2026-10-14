@@ -48,6 +48,7 @@ export default function CircleScreen() {
     <Screen
       title={t('circleList.title')}
       edges={['top']}
+      width="content"
       testID="circle-screen"
       onRefresh={() => queryClient.invalidateQueries()}
       headerRight={

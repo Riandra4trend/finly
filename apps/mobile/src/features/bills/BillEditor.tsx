@@ -6,15 +6,16 @@ import { BillDetail } from '@finly/validation';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { Button, confirm, Screen, SegmentedControl, Text, toast, useTheme } from '@/ui';
+import { Button, confirm, Screen, SegmentedControl, Text, toast, useLayout, useTheme } from '@/ui';
 
 import { billKeys, useBillContext } from './api';
 import { DuplicateWarning } from './components/DuplicateWarning';
 import { ItemsStep } from './components/ItemsStep';
+import { LiveSummary } from './components/LiveSummary';
 import { PeopleStep } from './components/PeopleStep';
 import { SplitStep } from './components/SplitStep';
 import { SummaryStep } from './components/SummaryStep';
@@ -27,6 +28,9 @@ type Step = (typeof STEPS)[number];
 export function BillEditor({ bill }: { bill: BillDetail }) {
   const { t } = useT('bills');
   const { spacing } = useTheme();
+  const { width, sideNavWidth } = useLayout();
+  // Desktop and large tablets: the steps on the left, the live per-person split on the right.
+  const twoPane = width - sideNavWidth >= 1000;
   const queryClient = useQueryClient();
   const context = useBillContext();
   const editor = useDraftEditor(bill);
@@ -102,11 +106,34 @@ export function BillEditor({ bill }: { bill: BillDetail }) {
   const saveLabel =
     saveState === 'saving' ? t('editor.saving') : saveState === 'saved' ? t('editor.saved') : saveState === 'error' ? `${t('editor.saveFailed')}: ${errorMessage(saveError, t)}` : '';
 
+  const body = (
+    <>
+      <SegmentedControl<Step>
+        value={step}
+        onChange={setStep}
+        options={STEPS.map((s) => ({ value: s, label: t(`editor.steps.${s}`), testID: `bill-step-${s}` }))}
+      />
+      {saveState === 'error' ? (
+        <Text variant="small" color="negative" accessibilityRole="alert" testID="bill-save-error">
+          {errorMessage(saveError, t)}
+        </Text>
+      ) : null}
+      <DuplicateWarning bill={bill} />
+      {step === 'items' ? <ItemsStep bill={bill} draft={draft} split={split} update={update} /> : null}
+      {step === 'people' ? <PeopleStep draft={draft} split={split} context={context.data} meId={meId} update={update} /> : null}
+      {step === 'split' ? <SplitStep draft={draft} split={split} update={update} onToggleAssignment={toggle} canSelfClaim={canSelfClaim} /> : null}
+      {step === 'summary' ? <SummaryStep bill={bill} draft={draft} split={split} update={update} dueOn={dueOn} setDueOn={setDueOn} /> : null}
+      {step === 'summary' ? <Button label={t('editor.deleteDraft')} variant="ghost" icon="trash-outline" onPress={() => void remove()} testID="bill-delete-draft" /> : null}
+    </>
+  );
+
   return (
     <Screen
       back="/patungan"
       title={draft.title || t('new.title')}
       subtitle={saveLabel || undefined}
+      width={twoPane ? 'wide' : 'form'}
+      scroll={!twoPane}
       testID="bill-editor"
       footer={
         <View style={{ gap: spacing.sm }}>
@@ -127,22 +154,18 @@ export function BillEditor({ bill }: { bill: BillDetail }) {
         </View>
       }
     >
-      <SegmentedControl<Step>
-        value={step}
-        onChange={setStep}
-        options={STEPS.map((s) => ({ value: s, label: t(`editor.steps.${s}`), testID: `bill-step-${s}` }))}
-      />
-      {saveState === 'error' ? (
-        <Text variant="small" color="negative" accessibilityRole="alert" testID="bill-save-error">
-          {errorMessage(saveError, t)}
-        </Text>
-      ) : null}
-      <DuplicateWarning bill={bill} />
-      {step === 'items' ? <ItemsStep bill={bill} draft={draft} split={split} update={update} /> : null}
-      {step === 'people' ? <PeopleStep draft={draft} split={split} context={context.data} meId={meId} update={update} /> : null}
-      {step === 'split' ? <SplitStep draft={draft} split={split} update={update} onToggleAssignment={toggle} canSelfClaim={canSelfClaim} /> : null}
-      {step === 'summary' ? <SummaryStep bill={bill} draft={draft} split={split} update={update} dueOn={dueOn} setDueOn={setDueOn} /> : null}
-      {step === 'summary' ? <Button label={t('editor.deleteDraft')} variant="ghost" icon="trash-outline" onPress={() => void remove()} testID="bill-delete-draft" /> : null}
+      {twoPane ? (
+        <View style={{ flex: 1, flexDirection: 'row', gap: spacing.xl }}>
+          <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ gap: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled">
+            {body}
+          </ScrollView>
+          <ScrollView style={{ width: 340, flexGrow: 0 }} contentContainerStyle={{ paddingTop: spacing.sm, paddingBottom: spacing.xl }}>
+            <LiveSummary draft={draft} split={split} />
+          </ScrollView>
+        </View>
+      ) : (
+        body
+      )}
     </Screen>
   );
 }

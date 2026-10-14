@@ -1,0 +1,41 @@
+{
+  "title": "Laporan Analisis",
+  "kind": {
+    "expense": "Pengeluaran",
+    "income": "Pemasukan"
+  },
+  "chooseKind": "Pilih jenis laporan",
+  "chart": {
+    "label": "Bentuk grafik",
+    "bar": "Grafik batang",
+    "donut": "Grafik donat"
+  },
+  "distribution": {
+    "expense": "Distribusi Pengeluaran Terbesar",
+    "income": "Distribusi Pemasukan Terbesar"
+  },
+  "categories_one": "{{count}} Kategori",
+  "categories_other": "{{count}} Kategori",
+  "totalOf": {
+    "expense": "Total Pengeluaran",
+    "income": "Total Pemasukan"
+  },
+  "all": {
+    "expense": "Semua Pengeluaran",
+    "income": "Semua Pemasukan"
+  },
+  "total": "Total",
+  "share": "{{pct}} dari total",
+  "change": "{{pct}} vs bulan lalu",
+  "new": "Baru bulan ini",
+  "others": "Lainnya",
+  "barLabel": "{{name}}, {{pct}}",
+  "empty": {
+    "expense": "Belum ada pengeluaran di bulan ini.",
+    "income": "Belum ada pemasukan di bulan ini."
+  },
+  "comparison": {
+    "to_date": "Dibanding bulan lalu sampai tanggal yang sama",
+    "full_month": "Dibanding sebulan penuh sebelumnya"
+  }
+}

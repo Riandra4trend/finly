@@ -1,14 +1,25 @@
+import { FAILURE_KIND, failureKind, type TFailureKind } from '@finly/api-client';
 import { useT } from '@finly/i18n/react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { errorMessage } from '@/lib/errors';
+import { errorMessage, errorReference } from '@/lib/errors';
 
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
+
+const FAILURE_ICON: Record<TFailureKind, IconName> = {
+  [FAILURE_KIND.OFFLINE]: 'cloud-offline-outline',
+  [FAILURE_KIND.UNREACHABLE]: 'server-outline',
+  [FAILURE_KIND.NETWORK]: 'cloud-offline-outline',
+  [FAILURE_KIND.UNAVAILABLE]: 'construct-outline',
+  [FAILURE_KIND.SERVER]: 'warning-outline',
+  [FAILURE_KIND.REJECTED]: 'alert-circle-outline',
+  [FAILURE_KIND.UNKNOWN]: 'alert-circle-outline',
+};
 
 export interface EmptyStateProps {
   title: string;
@@ -68,12 +79,19 @@ export function LoadingState({ label, testID }: { label?: string; testID?: strin
 export function ErrorState({ error, onRetry, testID }: { error: unknown; onRetry?: () => void; testID?: string }) {
   const { t } = useT();
   const { spacing } = useTheme();
+  // Server-side failures show the request id, so a support request can find the log line.
+  const reference = errorReference(error);
   return (
     <View style={{ alignItems: 'center', padding: spacing.xl, gap: spacing.md }} testID={testID}>
-      <Icon name="cloud-offline-outline" size={32} color="textMuted" />
+      <Icon name={FAILURE_ICON[failureKind(error)]} size={32} color="textMuted" />
       <Text variant="body" color="textMuted" align="center" accessibilityRole="alert">
         {errorMessage(error)}
       </Text>
+      {reference ? (
+        <Text variant="caption" color="textSubtle" align="center" selectable testID="error-reference">
+          {t('failure.reference', { id: reference })}
+        </Text>
+      ) : null}
       {onRetry ? <Button label={t('actions.retry')} variant="secondary" onPress={onRetry} /> : null}
     </View>
   );

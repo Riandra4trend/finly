@@ -3,7 +3,7 @@
 import type { CategoryKind, EntryKind, EntryStatus, JournalSource } from '@finly/domain';
 import type { LedgerSubtype, LedgerType } from '@finly/validation';
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, index, integer, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, minor, pk, ts, updatedAt, version } from './_columns.ts';
 import { users } from './identity.ts';
 
@@ -85,6 +85,8 @@ export const ledgerAccounts = pgTable(
     isSystem: boolean('is_system').notNull().default(false),
     color: text('color'),
     icon: text('icon'),
+    /** The user's label for what the account is for ("Rekening Utama", "Tabungan"). */
+    purpose: text('purpose'),
     sortOrder: integer('sort_order').notNull().default(0),
     version: version(),
     archivedAt: ts('archived_at'),
@@ -130,6 +132,12 @@ export const journalEntries = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     attachmentFileId: uuid('attachment_file_id'),
+    /** Optional payment location (annotation, ADR-079): device coordinates with permission, or a place typed by hand. */
+    locationLat: doublePrecision('location_lat'),
+    locationLng: doublePrecision('location_lng'),
+    locationName: text('location_name'),
+    locationAddress: text('location_address'),
+    locationSource: text('location_source').$type<'device' | 'manual'>(),
     billId: uuid('bill_id'),
     settlementId: uuid('settlement_id'),
     obligationId: uuid('obligation_id'),

@@ -64,15 +64,56 @@
     "security_locked": "For your security, this is locked for a while after a phone or email change.",
     "pin_locked": "Too many wrong PINs. Try again later.",
     "payload_too_large": "The file is too large.",
+    "file_too_large": "The file is too large. Choose a smaller file.",
     "unsupported_media_type": "This file type isn't supported.",
     "limit_exceeded": "Limit reached.",
     "rate_limited": "Too many attempts. Try again later.",
     "internal_error": "The server is having trouble. Please try again shortly.",
-    "unavailable": "The service is unavailable. Please try again later."
+    "unavailable": "The service is unavailable. Please try again later.",
+    "offline": "You're offline. Check your internet connection.",
+    "server_unreachable": "Can't reach the Finly server right now. Please try again shortly.",
+    "request_rejected": "This request couldn't be completed. Check the details, or contact us if it keeps happening.",
+    "session_expired": "Your session has expired. Please sign in again.",
+    "invalid_refresh_token": "Your session is no longer valid. Please sign in again.",
+    "refresh_token_reused": "For your security, please sign in again.",
+    "refresh_race": "Your session was just renewed. Please try again.",
+    "invalid_idempotency_key": "This request wasn't sent correctly. Please try again.",
+    "route_not_found": "This isn't available yet. Update the app or try again later.",
+    "ledger_unbalanced": "The amounts didn't balance, so nothing was saved. Check them and try again.",
+    "empty_file": "The file is empty. Choose another file.",
+    "file_required": "Choose a file first.",
+    "multipart_required": "The file couldn't be uploaded. Please try again.",
+    "invalid_purpose": "This kind of upload isn't supported.",
+    "invalid_signature": "This file link has expired. Reload and try again.",
+    "category_not_postable": "This category can't be used for a transaction.",
+    "counterparty_is_self": "You can't record a debt with yourself.",
+    "counterparty_not_found": "That person wasn't found.",
+    "currency_mismatch": "These accounts use different currencies.",
+    "entry_not_found": "Transaction not found.",
+    "bad_request": "This request isn't valid. Check the details and try again.",
+    "conflict": "This clashes with a recent change. Reload and try again.",
+    "gone": "This is no longer available.",
+    "invalid_room": "Live updates aren't available here.",
+    "locked": "This is locked for now. Try again later.",
+    "unprocessable": "This can't be processed. Check the details and try again."
   },
   "time": {
     "justNow": "just now",
     "today": "Today",
     "yesterday": "Yesterday"
+  },
+  "failure": {
+    "reference": "Reference: {{id}}"
+  },
+  "apiStatus": {
+    "offline": "You're offline. Some data may be out of date.",
+    "unreachable": "Can't reach the Finly server. Trying again automatically.",
+    "network": "Can't connect to Finly. Check your internet connection.",
+    "unavailable": "Finly is temporarily unavailable. Trying again automatically."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "Finly ran into an unexpected problem. Try again; if it keeps happening, close and reopen the app.",
+    "reload": "Reload page"
   }
 }

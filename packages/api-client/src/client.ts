@@ -3,6 +3,7 @@
 // headers. Feature code calls api.get/post/put/patch/delete with its own types
 // (ideally zod-parsed with schemas from @finly/validation).
 import { ApiError, NetworkError, toProblem } from './errors.ts';
+import { withRequestId } from './failure.ts';
 
 export interface Tokens {
   accessToken: string;
@@ -25,6 +26,12 @@ export interface ApiClientOptions {
   onSignedOut?: (reason: SignedOutReason) => void;
   /** Extra headers on every request, such as Accept-Language. */
   headers?: () => Record<string, string>;
+  /**
+   * Awaited before an authenticated request reads the tokens, for example
+   * until the saved session is restored at app start (a request sent earlier
+   * would go out without them and fail with 401).
+   */
+  ready?: () => Promise<unknown>;
   fetch?: typeof fetch;
 }
 
@@ -98,6 +105,7 @@ export function createApiClient(options: ApiClientOptions) {
       }
     }
     if (opts.auth !== false) {
+      await options.ready?.();
       const tokens = options.tokens.get();
       if (tokens) headers['Authorization'] = `Bearer ${tokens.accessToken}`;
     }
@@ -152,7 +160,8 @@ export function createApiClient(options: ApiClientOptions) {
     }
     if (!res.ok) {
       const retryAfter = Number(res.headers.get('Retry-After'));
-      throw new ApiError(toProblem(res.status, await readBody(res)), Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
+      const problem = withRequestId(toProblem(res.status, await readBody(res)), res.headers);
+      throw new ApiError(problem, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
     }
     switch (opts.responseType ?? 'json') {
       case 'response':

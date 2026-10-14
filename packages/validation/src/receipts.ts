@@ -1,9 +1,10 @@
 // Receipt scanning (F3 capture, processing and review; receipts stream).
 // Photos are uploaded with POST /v1/receipts/photos, processed by an async
-// scan job (OCR with tesseract.js, rule-based parsing), reviewed as a
-// ReceiptDraft and written to the bill with PUT /v1/bills/:id/draft.
-// OCR and parser output is untrusted data: it is validated with these schemas
-// before use and only pre-fills fields the user reviews.
+// scan job (a hosted vision model when the operator configured one, else OCR
+// with tesseract.js and rule-based parsing), reviewed as a ReceiptDraft and
+// written to the bill with PUT /v1/bills/:id/draft.
+// OCR, parser and model output is untrusted data: it is validated with these
+// schemas before use and only pre-fills fields the user reviews.
 import { computeSplit, SEN_PER_RUPIAH } from '@finly/domain';
 import { z } from 'zod';
 import { BILL_LIMITS, BillChargeInput, BillDiscountInput, BillItemInput, ChargeKind } from './bills.ts';
@@ -57,8 +58,23 @@ export const ReceiptScanCreateInput = z.object({
 });
 export type ReceiptScanCreateInput = z.infer<typeof ReceiptScanCreateInput>;
 
+/** Hosted vision-model providers that can read receipt photos (RECEIPT_AI_PROVIDER). */
+export const ReceiptAiProvider = z.enum(['gemini', 'anthropic', 'openai-compatible']);
+export type ReceiptAiProvider = z.infer<typeof ReceiptAiProvider>;
+
+/**
+ * GET /v1/receipts/engine: how scans are read. "ai" sends the photos to the
+ * named provider (the app tells the user before uploading); "ocr" reads them
+ * on the server. Never carries keys, URLs or model names.
+ */
+export const ReceiptEngineInfo = z.object({
+  mode: z.enum(['ai', 'ocr']),
+  provider: ReceiptAiProvider.nullable(),
+});
+export type ReceiptEngineInfo = z.infer<typeof ReceiptEngineInfo>;
+
 // ---------------------------------------------------------------------------
-// Parser output (rules, or the optional LLM provider). Amounts in minor units.
+// Parser output (rules, the optional LLM provider, or the vision model). Amounts in minor units.
 
 const Confidence = z.number().min(0).max(1);
 const NonNegative = AmountMinor.refine((v) => v >= 0, 'amount_must_not_be_negative');
@@ -110,7 +126,8 @@ export const ParsedReceipt = z.object({
   total: ParsedReceiptAmount.nullable(),
   /** "Harga sudah termasuk pajak": printed tax lines are informational. */
   taxInclusive: z.boolean(),
-  source: z.enum(['rules', 'llm']),
+  /** rules (OCR + parser), llm (OCR text + the optional LLM), vision (the photos read by a vision model). */
+  source: z.enum(['rules', 'llm', 'vision']),
 });
 export type ParsedReceipt = z.infer<typeof ParsedReceipt>;
 
@@ -180,7 +197,7 @@ export const ReceiptScan = z.object({
   regions: z.record(z.string(), BBox),
   totals: ReceiptTotals.nullable(),
   duplicates: z.array(ReceiptDuplicate),
-  source: z.enum(['rules', 'llm']).nullable(),
+  source: z.enum(['rules', 'llm', 'vision']).nullable(),
   notifyWhenDone: z.boolean(),
   appliedAt: IsoDateTime.nullable(),
   createdAt: IsoDateTime,

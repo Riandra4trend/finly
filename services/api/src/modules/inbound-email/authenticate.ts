@@ -5,6 +5,8 @@
 // "unverified": it may still reach the Review Inbox but is never auto-confirmed.
 import type { InboundEmailAuth } from '@finly/db';
 import { authenticate, type DNSResolver } from 'mailauth';
+import { log } from '../../core/context.ts';
+import { serializeError } from '../../core/log.ts';
 import { channelSettings } from './settings.ts';
 
 let testResolver: DNSResolver | null = null;
@@ -59,8 +61,9 @@ export async function verifyMail(raw: Buffer, fromDomain: string, context: MailC
       }),
       TIMEOUT_MS,
     );
-  } catch {
-    result = null;
+    if (!result) log().warn({ timeoutMs: TIMEOUT_MS }, 'inbound_auth_check_timed_out');
+  } catch (error) {
+    log().warn({ err: serializeError(error) }, 'inbound_auth_check_failed');
   }
   if (!result) return { dkim: 'temperror', spf: 'none', arc: 'none', dmarc: 'none', verifiedBy: null };
 

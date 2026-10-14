@@ -64,15 +64,56 @@
     "security_locked": "Demi keamanan, tindakan ini dikunci sementara setelah nomor HP atau email diganti.",
     "pin_locked": "Terlalu banyak PIN salah. Coba lagi nanti.",
     "payload_too_large": "Berkas terlalu besar.",
+    "file_too_large": "Berkas terlalu besar. Pilih berkas yang lebih kecil.",
     "unsupported_media_type": "Jenis berkas tidak didukung.",
     "limit_exceeded": "Batas tercapai.",
     "rate_limited": "Terlalu banyak percobaan. Coba lagi nanti.",
     "internal_error": "Server sedang bermasalah. Coba lagi sebentar lagi.",
-    "unavailable": "Layanan sedang tidak tersedia. Coba lagi nanti."
+    "unavailable": "Layanan sedang tidak tersedia. Coba lagi nanti.",
+    "offline": "Kamu sedang offline. Periksa koneksi internet kamu.",
+    "server_unreachable": "Server Finly sedang tidak bisa dihubungi. Coba lagi sebentar lagi.",
+    "request_rejected": "Permintaan ini tidak bisa diproses. Periksa kembali datanya, atau hubungi kami jika terus terjadi.",
+    "session_expired": "Sesi kamu sudah kedaluwarsa. Silakan masuk lagi.",
+    "invalid_refresh_token": "Sesi kamu sudah tidak berlaku. Silakan masuk lagi.",
+    "refresh_token_reused": "Demi keamanan, silakan masuk lagi.",
+    "refresh_race": "Sesi kamu baru saja diperbarui. Coba lagi.",
+    "invalid_idempotency_key": "Permintaan ini tidak terkirim dengan benar. Coba lagi.",
+    "route_not_found": "Fitur ini belum tersedia. Perbarui aplikasi atau coba lagi nanti.",
+    "ledger_unbalanced": "Jumlahnya tidak seimbang, jadi tidak ada yang disimpan. Periksa lalu coba lagi.",
+    "empty_file": "Berkas ini kosong. Pilih berkas lain.",
+    "file_required": "Pilih berkas dulu.",
+    "multipart_required": "Berkas tidak bisa diunggah. Coba lagi.",
+    "invalid_purpose": "Jenis unggahan ini tidak didukung.",
+    "invalid_signature": "Link berkas ini sudah tidak berlaku. Muat ulang lalu coba lagi.",
+    "category_not_postable": "Kategori ini tidak bisa dipakai untuk transaksi.",
+    "counterparty_is_self": "Kamu tidak bisa mencatat utang dengan diri sendiri.",
+    "counterparty_not_found": "Orang tersebut tidak ditemukan.",
+    "currency_mismatch": "Mata uang akun-akun ini tidak sama.",
+    "entry_not_found": "Transaksi tidak ditemukan.",
+    "bad_request": "Permintaan ini tidak valid. Periksa kembali datanya lalu coba lagi.",
+    "conflict": "Ini bentrok dengan perubahan terbaru. Muat ulang lalu coba lagi.",
+    "gone": "Ini sudah tidak tersedia.",
+    "invalid_room": "Pembaruan langsung tidak tersedia di sini.",
+    "locked": "Ini sedang dikunci. Coba lagi nanti.",
+    "unprocessable": "Ini tidak bisa diproses. Periksa kembali datanya lalu coba lagi."
   },
   "time": {
     "justNow": "baru saja",
     "today": "Hari ini",
     "yesterday": "Kemarin"
+  },
+  "failure": {
+    "reference": "Kode referensi: {{id}}"
+  },
+  "apiStatus": {
+    "offline": "Kamu sedang offline. Sebagian data mungkin belum terbaru.",
+    "unreachable": "Server Finly tidak bisa dihubungi. Mencoba lagi otomatis.",
+    "network": "Tidak bisa terhubung ke Finly. Periksa koneksi internet kamu.",
+    "unavailable": "Finly sedang tidak tersedia. Mencoba lagi otomatis."
+  },
+  "crash": {
+    "title": "Terjadi kesalahan",
+    "body": "Finly mengalami masalah tak terduga. Coba lagi; jika terus terjadi, tutup lalu buka kembali aplikasinya.",
+    "reload": "Muat ulang halaman"
   }
 }

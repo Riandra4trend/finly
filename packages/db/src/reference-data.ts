@@ -44,6 +44,8 @@ export interface CaptureSourceSeed {
   kind: 'bank' | 'ewallet';
   registryCode: string;
   androidPackages: string[];
+  /** Sender domains read from a real, DKIM-verified sample (docs/capture-templates.md); none yet. */
+  emailSenderDomains?: string[];
   verifiedBy: string[];
 }
 
@@ -67,7 +69,12 @@ export const CAPTURE_SOURCE_SEED: readonly CaptureSourceSeed[] = [
   { code: 'linkaja', name: 'LinkAja', kind: 'ewallet', registryCode: 'linkaja', androidPackages: ['com.telkom.mwallet'], verifiedBy: ['pkg-linkaja'] },
 ];
 
-/** Idempotent: inserts missing default categories, registry entries and capture sources. */
+/**
+ * Idempotent: inserts missing default categories, registry entries and capture
+ * sources, and refreshes the verified identifiers (packages, sender domains,
+ * fact ids) of existing capture sources so a newly verified one reaches every
+ * database; an operator's enabled switch is never changed.
+ */
 export async function seedReferenceData(db: DbOrTx): Promise<void> {
   // Categories: parents first, then children with parent ids.
   const existing = await db.select({ id: categories.id, code: categories.code }).from(categories).where(isNull(categories.ownerUserId));
@@ -96,17 +103,11 @@ export async function seedReferenceData(db: DbOrTx): Promise<void> {
     registryIds.set(row.code, row.id);
   }
   for (const s of CAPTURE_SOURCE_SEED) {
+    const identifiers = { androidPackages: s.androidPackages, emailSenderDomains: s.emailSenderDomains ?? [], verifiedBy: s.verifiedBy };
     await db
       .insert(captureSources)
-      .values({
-        code: s.code,
-        name: s.name,
-        kind: s.kind,
-        registryEntryId: registryIds.get(s.registryCode) ?? null,
-        androidPackages: s.androidPackages,
-        verifiedBy: s.verifiedBy,
-      })
-      .onConflictDoNothing();
+      .values({ code: s.code, name: s.name, kind: s.kind, registryEntryId: registryIds.get(s.registryCode) ?? null, ...identifiers })
+      .onConflictDoUpdate({ target: captureSources.code, set: identifiers });
   }
 }
 

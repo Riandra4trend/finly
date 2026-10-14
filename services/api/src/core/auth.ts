@@ -2,7 +2,7 @@
 // requireStepUp guards (F9; ADR-023). Access tokens are short-lived HS256 JWTs
 // bound to a session row, so logout and remote sign-out take effect at once.
 import { devices, sessions, users } from '@finly/db';
-import { STEP_UP_HEADER, STEP_UP_MAX_AGE_SECONDS, type DeviceInput } from '@finly/validation';
+import { PROBLEM_CODE, STEP_UP_HEADER, STEP_UP_MAX_AGE_SECONDS, type DeviceInput } from '@finly/validation';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { jwtVerify, SignJWT } from 'jose';
@@ -71,12 +71,12 @@ export async function authenticationHook(request: FastifyRequest): Promise<void>
 
 /** preHandler guard: 401 unless the request carries a valid access token. */
 export async function requireAuth(request: FastifyRequest, _reply: FastifyReply): Promise<void> {
-  if (!request.auth) throw errors.unauthorized('unauthorized');
+  if (!request.auth) throw errors.unauthorized(PROBLEM_CODE.UNAUTHENTICATED);
 }
 
 /** The authenticated user of a request guarded by requireAuth. */
 export function authOf(request: FastifyRequest): AuthInfo {
-  if (!request.auth) throw errors.unauthorized('unauthorized');
+  if (!request.auth) throw errors.unauthorized(PROBLEM_CODE.UNAUTHENTICATED);
   return request.auth;
 }
 

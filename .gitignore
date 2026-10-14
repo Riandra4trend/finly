@@ -2,6 +2,7 @@
 node_modules/
 .turbo/
 .venv/
+.wrangler/
 
 # Build and test output
 dist/
@@ -12,6 +13,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 # Logs
 *.log

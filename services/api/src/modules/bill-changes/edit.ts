@@ -40,7 +40,7 @@ import {
   type LineDraft,
   type ParticipantShare,
 } from '@finly/domain';
-import type { BillChangeResult, BillEditInput } from '@finly/validation';
+import type { BillChangeResult, BillEditInput, TProblemCode } from '@finly/validation';
 import { and, eq, inArray } from 'drizzle-orm';
 import { areFriends, circleRole, isBlockedEitherWay } from '../../core/access.ts';
 import { activity } from '../../core/activity.ts';
@@ -54,7 +54,7 @@ import { sealGuestPhone } from '../guests/phone.ts';
 import { announceChange, assertCreator, billObligations, categoryFor, counterpartyResolver, isLocked, namesOf } from './shared.ts';
 import { billVectorEntries, resolveLines, reversibleEntries, targetVector, vectorOf, type VectorObligation } from './vector.ts';
 
-function assertUnique(ids: readonly string[], code: string): void {
+function assertUnique(ids: readonly string[], code: TProblemCode): void {
   if (new Set(ids).size !== ids.length) throw errors.unprocessable(code);
 }
 

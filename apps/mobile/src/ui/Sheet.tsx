@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from './Button';
+import { useLayout } from './layout';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
@@ -12,7 +13,7 @@ export interface SheetProps {
   onClose: () => void;
   title?: string;
   children: ReactNode;
-  /** 'bottom' sheet (default) or a centred 'dialog'. */
+  /** 'bottom' sheet (default; a centred dialog on tablets and desktop) or a centred 'dialog'. */
   presentation?: 'bottom' | 'dialog';
   /** Close when the backdrop is tapped. Default true. */
   dismissable?: boolean;
@@ -20,7 +21,7 @@ export interface SheetProps {
   testID?: string;
 }
 
-/** Bottom sheet or dialog on every platform (React Native Modal). */
+/** Bottom sheet on phones, dialog on wider windows and wherever asked (React Native Modal). */
 export function Sheet({
   visible,
   onClose,
@@ -34,7 +35,8 @@ export function Sheet({
   const { t } = useT();
   const { colors, radius, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const bottom = presentation === 'bottom';
+  const { compact } = useLayout();
+  const bottom = presentation === 'bottom' && compact;
   return (
     <Modal visible={visible} transparent animationType={bottom ? 'slide' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView

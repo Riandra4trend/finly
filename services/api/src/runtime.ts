@@ -3,10 +3,13 @@
 // so `pnpm seed` refuses to run while `pnpm dev` holds the lock.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { openDatabase, users, type Database } from '@finly/db';
+import { openDatabase, seedReferenceData, users, type Database } from '@finly/db';
 import { count } from 'drizzle-orm';
 import type { Config } from './config.ts';
 import { setContext, type Logger } from './core/context.ts';
+import { NODE_ENV } from './core/env.ts';
+import { serializeError } from './core/log.ts';
+import { LOG_EVENT } from './core/logger.ts';
 import { seedSteps } from './seed/index.ts';
 
 export function pgliteDir(config: Config): string {
@@ -49,7 +52,7 @@ export async function openDevDatabase(config: Config, log: Logger): Promise<Data
   return openDatabase({
     dataDir: pgliteDir(config),
     resetOnDestructiveChange: config.NODE_ENV !== 'production' && config.DB_RESET_ON_DESTRUCTIVE_CHANGE,
-    log: (m) => log.info(m),
+    log: (detail) => log.info({ detail }, LOG_EVENT.DATABASE_BOOTSTRAP),
   });
 }
 
@@ -58,15 +61,18 @@ export async function openDevDatabase(config: Config, log: Logger): Promise<Data
  * step is logged and skipped so one broken step cannot stop the server.
  */
 export async function runSeeds(log: Logger, options: { tolerateErrors?: boolean } = {}): Promise<void> {
+  let failed = 0;
   for (const step of seedSteps) {
-    log.info(`seed: ${step.name}`);
+    log.debug({ step: step.name }, LOG_EVENT.SEED_STEP_STARTED);
     try {
       await step.run();
     } catch (error) {
       if (!options.tolerateErrors) throw error;
-      log.error({ step: step.name, err: { name: (error as Error).name, message: (error as Error).message } }, 'seed_step_failed');
+      failed += 1;
+      log.error({ step: step.name, err: serializeError(error) }, LOG_EVENT.SEED_STEP_FAILED);
     }
   }
+  log.info({ steps: seedSteps.length, failed }, LOG_EVENT.SEED_COMPLETED);
 }
 
 export async function isDatabaseEmpty(database: Database): Promise<boolean> {
@@ -77,3 +83,13 @@ export async function isDatabaseEmpty(database: Database): Promise<boolean> {
 export function initContext(config: Config, database: Database, log: Logger): void {
   setContext({ config, database, log });
 }
+
+/**
+ * Every start refreshes the reference data, including the capture sources' verified packages and sender
+ * domains, in every environment; the DEMO seed steps run only outside production.
+ */
+export const prepareDatabase = async (config: Config, database: Database, log: Logger): Promise<void> => {
+  await seedReferenceData(database.db);
+  if (config.NODE_ENV === NODE_ENV.PRODUCTION) return;
+  if (config.SEED_ON_START || (await isDatabaseEmpty(database))) await runSeeds(log, { tolerateErrors: true });
+};

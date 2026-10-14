@@ -3,16 +3,19 @@
 // (status < 500) is stored for 24 hours per user and key and replayed for
 // retries with the same method, path and body. A different request under the
 // same key gets 422 idempotency_key_reused; a retry while the first is still
-// running gets 409 idempotency_in_progress.
+// running gets 409 request_in_progress with Retry-After (docs/API.md 1.4).
 import { idempotencyKeys } from '@finly/db';
+import { PROBLEM_CODE } from '@finly/validation';
 import { and, eq, lt } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { clientIp } from './client-ip.ts';
 import { sha256Hex } from './crypto.ts';
 import { db } from './db.ts';
-import { errors } from './errors.ts';
+import { AppError, errors } from './errors.ts';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const KEY_RE = /^[A-Za-z0-9_\-:.]{8,200}$/;
+const IN_PROGRESS_RETRY_AFTER_SECONDS = 1;
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 
 declare module 'fastify' {
@@ -32,7 +35,7 @@ async function before(request: FastifyRequest, reply: FastifyReply): Promise<Fas
   const key = Array.isArray(raw) ? raw[0] : raw;
   if (!key) return undefined;
   if (!KEY_RE.test(key)) throw errors.badRequest('invalid_idempotency_key');
-  const scope = request.auth?.userId ?? `anon:${request.ip}`;
+  const scope = request.auth?.userId ?? `anon:${clientIp(request)}`;
   const hash = requestHash(request);
   const [existing] = await db
     .select()
@@ -43,7 +46,9 @@ async function before(request: FastifyRequest, reply: FastifyReply): Promise<Fas
     await db.delete(idempotencyKeys).where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)));
   } else if (existing) {
     if (existing.requestHash !== hash) throw errors.unprocessable('idempotency_key_reused');
-    if (!existing.completedAt || existing.statusCode === null) throw errors.conflict('idempotency_in_progress');
+    if (!existing.completedAt || existing.statusCode === null) {
+      throw new AppError(409, PROBLEM_CODE.REQUEST_IN_PROGRESS, undefined, { retryAfterSeconds: IN_PROGRESS_RETRY_AFTER_SECONDS });
+    }
     reply.header('idempotent-replayed', 'true');
     reply.status(existing.statusCode);
     if (existing.contentType) reply.type(existing.contentType);

@@ -8,7 +8,7 @@ Status: binding for the MVP build (product-owner decision, 2026-09-28). Written 
 
 - **Goal:** a working MVP of phases P1 to P5 in which every in-scope feature works end to end. MVP quality is fine; production hardening is not required. Keep code clean and simple.
 - **Out of scope:** chat and messaging (use in-app notifications and the circle activity feed); "Bayar via Flip" and every payment handoff (participants copy the payer's shared bank details and mark paid); per-friend and per-bill payment-method grants (sharing is per circle only); separate Next.js web and admin apps (the Expo app runs on web too); AWS and infra, BullMQ/Valkey, OpenTelemetry, product analytics, security scanning; the iOS share extension and App Intents (need macOS/Xcode; document as deferred).
-- **OCR and AI:** tesseract.js for OCR. Receipt and notification parsing use rules and heuristics. An optional LLM extraction provider may exist behind `LLM_PROVIDER` (default `off`). Never train or build models.
+- **OCR and AI:** receipt photos are read by a hosted vision-language model when one is configured (`RECEIPT_AI_PROVIDER`, default `off`; ADR-076); otherwise by tesseract.js and rules, which also remain the fallback. Notification parsing uses rules and heuristics. An optional LLM extraction provider for OCR text may exist behind `LLM_PROVIDER` (default `off`). Never train or build models.
 - **Tests:** only critical ones: money arithmetic and split allocation, ledger balance and postings, bill publish and settlement money flows, payment-method visibility, OTP/PIN limits, capture dedupe and parsers. Everything else relies on strict TypeScript, zod at boundaries and lint. Plus a Playwright smoke of the main journeys against Expo web.
 - **Never invent external facts:** bank notification formats, email sender domains and package names not marked verified in `docs/research/VERIFIED_FACTS.md` stay out. Synthetic fixtures are labelled DEMO.
 - **Security basics stay:** server-side authorization on every route and socket event; account numbers encrypted at rest and masked unless the viewer is the owner or an active member of a circle the method is shared with; step-up (PIN) before revealing full numbers or changing payment methods; no PII, amounts or raw captured text in logs.
@@ -19,7 +19,7 @@ Status: binding for the MVP build (product-owner decision, 2026-09-28). Written 
 
 | Area | MVP choice | Planned (ADR) | Why |
 |---|---|---|---|
-| Apps | One Expo app (`apps/mobile`) for Android, iOS and web | Expo + Next.js web + Next.js admin (ADR-049) | One UI codebase overnight |
+| Apps | One Expo app (`apps/mobile`) for Android, iOS and web; responsive from phones to desktop, and the web export can be hosted on Vercel (ADR-077) | Expo + Next.js web + Next.js admin (ADR-049) | One UI codebase overnight |
 | API | Fastify 5 + `fastify-type-provider-zod` (zod 4) in `services/api` | NestJS 12 on Fastify (ADR-003) | Less ceremony, same HTTP layer |
 | Runtime | Node 24 runs TypeScript source directly (type stripping); packages export `src/*.ts`, relative imports end in `.ts`, `erasableSyntaxOnly` (no enums, namespaces or parameter properties) | Build to `dist` | No build step for dev or tests |
 | Database | PGlite (`@electric-sql/pglite`, PostgreSQL in WASM) through Drizzle 0.45; file-persisted at `services/api/.data/pglite`, in-memory for tests | PostgreSQL 18 + RLS (ADR-012) | No PostgreSQL server here. No RLS: authorization is in code |
@@ -28,7 +28,7 @@ Status: binding for the MVP build (product-owner decision, 2026-09-28). Written 
 | Realtime | Socket.IO on the API server, single node, no adapter | Socket.IO + Redis streams adapter (ADR-018) | Single process |
 | Files | Local disk `services/api/.data/files` + HMAC-signed expiring URLs | Private S3 + signed URLs | Local only |
 | Encryption | AES-256-GCM field encryption and HMAC blind indexes with keys from env (dev defaults) | KMS envelope encryption (ADR-013) | Local only |
-| OCR | tesseract.js (receipts stream) | ML service (ADR-032) | No model work in the MVP |
+| OCR | A hosted vision model when configured (ADR-076), else tesseract.js (receipts stream) | ML service (ADR-032) | No model work in the MVP; providers are called over HTTPS |
 | Money in code/JSON | JavaScript safe integers (`number`) in minor units, JSON `amountMinor: number` | bigint + dinero.js, JSON strings (ADR-006) | Rp 90 trillion headroom is enough; simpler everywhere. Intermediate products use bigint inside `@finly/domain` |
 | API contract | Shared zod schemas in `@finly/validation`; no OpenAPI generation | OpenAPI 3.1 + generated client (ADR-015) | The client imports the same schemas |
 | Concurrency | `expectedVersion` fields (bills) and `version` columns | ETag / If-Match (ADR-014) | Simpler for the client |
@@ -72,6 +72,9 @@ Memory is tight on the build machine: run vitest with `--maxWorkers=2`, never se
 | Variable | Default | Notes |
 |---|---|---|
 | `PORT`, `HOST` | `4000`, `0.0.0.0` | |
+| `LOG_LEVEL` | `info` in production, `debug` elsewhere | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` (`docs/operations/logging.md`) |
+| `TRUST_PROXY` | `false` | Proxies trusted for `X-Forwarded-For`: `false`, `true`, or comma-separated addresses and CIDR ranges |
+| `TRUST_CF_CONNECTING_IP` | `false` | Take the client address from `CF-Connecting-IP`; only when Cloudflare is the only way in (`docs/operations/deployment.md`) |
 | `FINLY_DATA_DIR` | `services/api/.data` | `pglite/` database and `files/` storage (git-ignored) |
 | `FINLY_JWT_SECRET`, `FINLY_ENCRYPTION_KEY` (base64, 32 bytes), `FINLY_BLIND_INDEX_KEY`, `FINLY_FILE_URL_SECRET` | dev values | Production refuses the dev values |
 | `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS` | `900`, `60` | |
@@ -82,8 +85,9 @@ Memory is tight on the build machine: run vitest with `--maxWorkers=2`, never se
 | `SEED_ON_START`, `DB_RESET_ON_DESTRUCTIVE_CHANGE` | `true`, `true` | Dev only |
 | `INBOUND_EMAIL_DOMAIN` | `inbound.finly.local` | Per-user forwarding addresses (capture-channels) |
 | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | `off` | Optional extraction fallback; off by default |
+| `RECEIPT_AI_PROVIDER`, `RECEIPT_AI_API_KEY`, `RECEIPT_AI_MODEL`, `RECEIPT_AI_BASE_URL`, `RECEIPT_AI_EFFORT`, `RECEIPT_AI_ESCALATION_MODEL`, `RECEIPT_AI_EXTRA_BODY`, `RECEIPT_AI_TIMEOUT_MS` | `off`; timeout `90000` | Receipt photos read by a hosted vision model (`gemini`, default model `gemini-3.7-flash`; `anthropic`, `claude-opus-5-5`; `openai-compatible`, model and base URL required). When on it is the primary engine and tesseract + rules the fallback; photos go to the provider. `docs/MVP-receipts.md` "AI engine" |
 
-Add a variable by extending the zod `Env` object in `config.ts` with a default; read it with `config().NAME` from `core/context.ts`.
+Add a variable by extending the zod `Env` object in `config.ts` with a default; read it with `config().NAME` from `core/context.ts`. List it in `globalPassThroughEnv` in `turbo.json` too, or `pnpm dev` drops it.
 
 ### DEMO data (seeded, synthetic)
 
@@ -98,16 +102,16 @@ OTP code `123456` for everyone (dev provider); PIN `123456` (seeded in `pin_cred
 
 ## 5. Conventions
 
-- **Ids:** UUIDv7 from `newId()` (`@finly/domain`). Clients may create ids (bill items, participants, capture `clientId`); the server validates them as UUIDs. `newId()` needs `crypto.getRandomValues`: React Native needs a polyfill (for example `expo-crypto` or `react-native-get-random-values`) imported before `@finly/domain` is used.
-- **Money:** `amountMinor: number` (integer sen) plus `currency: 'IDR'`. User-entered and bill amounts are whole rupiah (divisible by 100; `WholeRupiahMinor` in `@finly/validation`). Captured amounts may carry sen. Parse with `parseRupiah("50rb")`, format with `formatRupiah(n)`, copy with `copyableRupiah(n)`, allocate with `allocateLargestRemainder(total, weights, unit)`. Never use floats for money.
-- **Time:** instants as ISO 8601 strings in JSON and `timestamptz` in the database (rows hold `Date` objects: convert with `.toISOString()` before returning, or the response schema fails with a 500); local days with `localDay(instant, tz)`; quiet hours with `isQuietHours(instant, tz)` (21:00 to 08:00).
-- **JSON:** camelCase. Lists return `{ items, nextCursor }` with opaque cursors (`encodeCursor`/`decodeCursor` in `core/pagination.ts`) and `?cursor=&limit=` (`PageQuery`).
-- **Errors:** `application/problem+json`: `{ type: "/problems/<code>", title, status, code, detail? }` plus `errors: [{ path, message }]` for `400 validation_failed`. Throw `errors.notFound('bill_not_found')` and friends from `core/errors.ts`; codes are stable snake_case. Never put amounts, names, account numbers or captured text in an error. Common codes: `unauthorized`, `forbidden`, `step_up_required` (403), `security_locked` (423), `not_found`/`<thing>_not_found`, `validation_failed`, `version_conflict` (409), `rate_limited`/`otp_*` (429), `idempotency_key_reused` (422), `idempotency_in_progress` (409).
-- **Authorization:** every route has `preHandler: requireAuth` unless deliberately public (health, OTP, refresh, signed file content, guest and invite previews by token). Check ownership or membership on every read and write; answer 404 (not 403) for resources the viewer may not know exist.
-- **Idempotency:** clients send `Idempotency-Key` on POST/PUT/PATCH/DELETE; the API stores and replays automatically. Server-side ledger postings are additionally idempotent by their deterministic keys.
-- **Logs:** Fastify logs route patterns, status and timing only. Log ids and error codes, never bodies, amounts, names, phone numbers, account numbers or captured text. Use `request.log` in routes and `log()` from `core/context.ts` elsewhere.
-- **Copy:** Bahasa Indonesia first; notification titles and bodies in Bahasa Indonesia; no account numbers or balances in notification text.
-- **Commits:** conventional commits with a body saying what was built and how it was verified, ending with the `Co-Authored-By` trailer.
+- **Ids:** UUIDv7 from `newId()` (`@finly/domain`). Clients may create ids (bill items, participants, capture `clientId`); the server validates them as UUIDs. `newId()` needs `crypto.getRandomValues`: React Native needs a polyfill (for example `expo-crypto` or `react-native-get-random-values`) imported before `@finly/domain` is used
+- **Money:** `amountMinor: number` (integer sen) plus `currency: 'IDR'`. User-entered and bill amounts are whole rupiah (divisible by 100; `WholeRupiahMinor` in `@finly/validation`). Captured amounts may carry sen. Parse with `parseRupiah("50rb")`, format with `formatRupiah(n)`, copy with `copyableRupiah(n)`, allocate with `allocateLargestRemainder(total, weights, unit)`. Never use floats for money
+- **Time:** instants as ISO 8601 strings in JSON and `timestamptz` in the database (rows hold `Date` objects: convert with `.toISOString()` before returning, or the response schema fails with a 500); local days with `localDay(instant, tz)`; quiet hours with `isQuietHours(instant, tz)` (21:00 to 08:00)
+- **JSON:** camelCase. Lists return `{ items, nextCursor }` with opaque cursors (`encodeCursor`/`decodeCursor` in `core/pagination.ts`) and `?cursor=&limit=` (`PageQuery`)
+- **Errors:** `application/problem+json`: `{ type: "/problems/<code>", title, status, code, detail?, traceId }`, where `traceId` is the request id that the `x-request-id` header also carries, plus `errors: [{ path, code, message }]` for `400 validation_failed`. Throw `errors.notFound('bill_not_found')` and friends from `core/errors.ts` with a code from `PROBLEM_CODE` in `@finly/validation`; codes are stable snake_case. Never put amounts, names, account numbers or captured text in an error. Common codes: `unauthenticated` (401), `forbidden`, `step_up_required` (403), `security_locked` (423), `not_found`/`<thing>_not_found`, `validation_failed`, `version_conflict` (409), `rate_limited`/`otp_*` (429), `idempotency_key_reused` (422), `request_in_progress` (409, with `Retry-After`)
+- **Authorization:** every route has `preHandler: requireAuth` unless deliberately public (health, OTP, refresh, signed file content, guest and invite previews by token). Check ownership or membership on every read and write; answer 404 (not 403) for resources the viewer may not know exist
+- **Idempotency:** clients send `Idempotency-Key` on POST/PUT/PATCH/DELETE; the API stores and replays automatically. Server-side ledger postings are additionally idempotent by their deterministic keys
+- **Logs:** Fastify logs route patterns, status and timing only. Log ids and error codes, never bodies, amounts, names, phone numbers, account numbers or captured text. Use `request.log` in routes and `log()` from `core/context.ts` elsewhere
+- **Copy:** Bahasa Indonesia first; notification titles and bodies in Bahasa Indonesia; no account numbers or balances in notification text
+- **Commits:** conventional commits with a body saying what was built and how it was verified, and no AI attribution trailer (`AGENTS.md`, PRs, reviews and commits)
 
 ## 6. Database
 
@@ -163,7 +167,7 @@ After every bootstrap `packages/db/src/sql.ts` (re)installs the ledger triggers:
 
 | Route | Auth | Body / result |
 |---|---|---|
-| `GET /health` | public | `{ ok, env }` |
+| `GET /health` | public | `{ status: 'ok', version }`, the root `package.json` version; `503 unavailable` when the database does not answer |
 | `POST /v1/auth/otp/request` | public | `{ channel: 'phone'\|'email', destination }` → `{ requestId, expiresAt, resendAvailableAt, devCode? }` |
 | `POST /v1/auth/otp/verify` | public | `{ requestId, code, device: { installationId, platform: 'ios'\|'android'\|'web', name } }` → `{ accessToken, refreshToken, user: { id, displayName, username, locale, timezone, onboardingCompleted } }` (creates the user on first sign-in) |
 | `POST /v1/auth/refresh` | public | `{ refreshToken }` → `{ accessToken, refreshToken }` (rotation; see 7.3) |
@@ -201,7 +205,7 @@ export default defineModule({
     });
   },
   socket(socket) {
-    // optional: socket.on('widget:ping', ...) — authorize every event with socket.data.auth.userId
+    // optional: socket.on('widget:ping', ...), authorizing every event with socket.data.auth.userId
   },
 });
 ```
@@ -279,9 +283,9 @@ Split and settlement math (`@finly/domain`): `computeSplit(input)` (provisional 
 
 ### 7.6 Realtime (Socket.IO)
 
-- Connect to the API origin with `path: '/socket.io'` and `auth: { token: <accessToken> }`; bad tokens fail with `connect_error` "unauthorized". Reconnect with the new token after a refresh.
-- Every socket joins `user:<userId>`. Join `circle:<id>` or `bill:<id>` with `socket.emitWithAck('subscribe', { room })` → `{ ok: true }` or `{ ok: false, error: 'forbidden' | 'invalid_room' }`; leave with `unsubscribe`. Circle rooms need active membership; bill rooms need `canAccessBill`. A stream adds a room kind with `registerRoomAuthorizer`.
-- Server events (`REALTIME_EVENTS` in `@finly/validation`): `notification:new` (a notification item), `activity:new` (an activity item), `bill:updated` `{ billId, version }`, `obligation:updated` `{ obligationId, billId, status }`, `circle:updated` `{ circleId }`, `capture:created` `{ candidateId }`, `invalidate` `{ keys: string[][] }` (TanStack Query keys to refetch). Payloads are small; clients refetch through REST. Never send full account numbers or captured text over sockets.
+- Connect to the API origin with `path: '/socket.io'` and `auth: { token: <accessToken> }`; bad tokens fail with `connect_error` "unauthenticated". Reconnect with the new token after a refresh
+- Every socket joins `user:<userId>`. Join `circle:<id>` or `bill:<id>` with `socket.emitWithAck('subscribe', { room })` → `{ ok: true }` or `{ ok: false, error: 'forbidden' | 'invalid_room' }`; leave with `unsubscribe`. Circle rooms need active membership; bill rooms need `canAccessBill`. A stream adds a room kind with `registerRoomAuthorizer`
+- Server events (`REALTIME_EVENTS` in `@finly/validation`): `notification:new` (a notification item), `activity:new` (an activity item), `bill:updated` `{ billId, version }`, `obligation:updated` `{ obligationId, billId, status }`, `circle:updated` `{ circleId }`, `capture:created` `{ candidateId }`, `invalidate` `{ keys: string[][] }` (TanStack Query keys to refetch). Payloads are small; clients refetch through REST. Never send full account numbers or captured text over sockets
 
 ### 7.7 Jobs and seeds
 
@@ -312,8 +316,8 @@ Each stream owns its module folder(s), its schema area(s), its app screens and i
 
 | Stream | Scope (SPEC) | API modules | Schema | App routes |
 |---|---|---|---|---|
-| foundation-api (this) | domain, validation, db, API core, auth, notifications, files, registry, seeds | `health`, `auth`, `me`, `notifications`, `files`, `registry` | all areas (initial) | — |
-| foundation-mobile | Expo app shell, navigation, auth screens, design tokens, i18n, api-client | — | — | `/onboarding` (sign-in part), `/lock`, `(tabs)` shells, `/notifications` shell |
+| foundation-api (this) | domain, validation, db, API core, auth, notifications, files, registry, seeds | `health`, `auth`, `me`, `notifications`, `files`, `registry` | all areas (initial) | - |
+| foundation-mobile | Expo app shell, navigation, auth screens, design tokens, i18n, api-client | - | - | `/onboarding` (sign-in part), `/lock`, `(tabs)` shells, `/notifications` shell |
 | identity | F9: profile and username onboarding, PIN and biometrics, app lock, step-up, devices, 24-hour lock, consents, privacy mode | `identity` (`/v1/auth/step-up`, `/v1/me/pin`, `/v1/onboarding`, `/v1/devices`, `/v1/consents`, contact change) | `identity.ts` | `/onboarding`, `/lock`, Akun security sections |
 | money | F10, F11 (P1): accounts, opening balances, manual transactions, transfers, edit/delete by reversal, refunds, categories CRUD and rules, prediction, Beranda summary | `accounts`, `transactions`, `categories` (not `GET /v1/categories`) | `ledger.ts` | `(tabs)/beranda` widgets, `(tabs)/transaksi`, `/accounts/*` |
 | social | F2 friends (no chat), F7 circles: requests, username/QR/invite links, blocks and reports, privacy; circles, members, roles, invites, settings, activity feed, archive | `friends`, `circles` | `social.ts`, `circles.ts` (`debt_simplifications` shared with settlement) | `(tabs)/circle`, `/circles/<id>`, `/friends/*`, `/i/<token>` |

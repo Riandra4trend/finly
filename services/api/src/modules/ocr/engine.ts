@@ -15,6 +15,7 @@ import sharp from 'sharp';
 import { createWorker, OEM, PSM, type Worker } from 'tesseract.js';
 import { config, log } from '../../core/context.ts';
 import { errors } from '../../core/errors.ts';
+import { serializeError } from '../../core/log.ts';
 
 const require = createRequire(import.meta.url);
 const LANGS = ['ind', 'eng'] as const;
@@ -168,7 +169,7 @@ export function recognizeImage(input: Buffer, progress?: (fraction: number) => v
       log().debug({ ocrMs: Date.now() - started, lineCount: lines.length }, 'ocr_done');
       return { fullText: lines.map((l) => l.text).join('\n').slice(0, 20_000), lines, width, height };
     } catch (error) {
-      log().error({ err: { message: (error as Error).message?.slice(0, 200) } }, 'ocr_failed');
+      log().error({ err: serializeError(error) }, 'ocr_failed');
       throw errors.unprocessable('ocr_failed');
     } finally {
       onProgress = null;

@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { NOT_SET } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import { Amount, AmountInput, Badge, Button, Card, Divider, ListItem, SectionHeader, Sheet, SwitchRow, Text, TextField, useTheme } from '@/ui';
 
@@ -132,7 +133,7 @@ export function ItemsStep({ bill, draft, split, update }: { bill: BillDetail; dr
             <View key={item.id}>
               {i > 0 ? <Divider inset={16} /> : null}
               <ListItem
-                title={item.name || '—'}
+                title={item.name || NOT_SET}
                 subtitle={[t('editor.itemLine', { qty: item.qty, price: formatMoney(item.unitPriceMinor) }), item.taxInclusive ? t('editor.taxIncluded') : null].filter(Boolean).join(' · ')}
                 right={<Amount value={itemNet(item)} variant="bodyStrong" />}
                 onPress={() => setEditingItem({ item, isNew: false })}

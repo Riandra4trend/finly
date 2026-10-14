@@ -156,7 +156,7 @@ export default defineModule({
         envelopeRecipients: list(headerValue(request, 'x-envelope-to')),
         context: { ip: headerValue(request, 'x-remote-ip'), helo: headerValue(request, 'x-helo'), sender: headerValue(request, 'x-mail-from') },
       });
-      request.log.info({ code: `inbound_${outcome.outcome}`, reason: outcome.reason }, 'inbound email');
+      request.log.info({ transport: 'webhook', code: `inbound_${outcome.outcome}`, reason: outcome.reason }, 'inbound_email_processed');
       return reply.status(202).send(outcome);
     });
 
@@ -170,7 +170,7 @@ export default defineModule({
       const envelope = SnsEnvelope.safeParse(body);
       if (!envelope.success) throw errors.badRequest('invalid_sns_message');
       if (envelope.data.Type !== 'Notification' || !envelope.data.Message) {
-        request.log.info({ code: 'inbound_sns_ignored', type: envelope.data.Type }, 'inbound sns message ignored');
+        request.log.info({ code: 'inbound_sns_ignored', type: envelope.data.Type }, 'inbound_sns_ignored');
         return reply.status(202).send({ outcome: 'dropped', reason: 'not_a_notification' });
       }
       const notification = SesNotification.safeParse(safeJson(envelope.data.Message));
@@ -180,7 +180,7 @@ export default defineModule({
       const encoding = notification.data.receipt?.action?.encoding?.toUpperCase();
       const raw = Buffer.from(notification.data.content, encoding === 'BASE64' ? 'base64' : 'utf8');
       const outcome = await processInboundEmail({ raw, transport: 'ses', envelopeRecipients: notification.data.receipt?.recipients ?? [] });
-      request.log.info({ code: `inbound_${outcome.outcome}`, reason: outcome.reason }, 'inbound email (ses)');
+      request.log.info({ transport: 'ses', code: `inbound_${outcome.outcome}`, reason: outcome.reason }, 'inbound_email_processed');
       return reply.status(202).send(outcome);
     });
   },

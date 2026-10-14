@@ -262,6 +262,7 @@
     "last_identity": "Ini satu-satunya cara masuk. Tambahkan cara lain dulu.",
     "provider_not_configured": "Metode masuk ini belum tersedia.",
     "invalid_id_token": "Gagal masuk. Coba lagi.",
-    "account_deleted": "Akun ini sudah dihapus."
+    "account_deleted": "Akun ini sudah dihapus.",
+    "identity_not_found": "Metode masuk ini sudah tidak terhubung."
   }
 }

@@ -69,7 +69,7 @@ test('J1+J2: new user onboarding with BCA, expense, transfer with fee, edit, del
   await expect(page.getByTestId('onboarding-social')).toBeVisible();
   await page.getByTestId('onboarding-finish').click();
   await expect(page.getByTestId('beranda-screen')).toBeVisible();
-  await expect(page.getByText('Halo, Rina DEMO')).toBeVisible();
+  await expect(page.getByTestId('beranda-profile')).toHaveAttribute('aria-label', 'Akun Rina DEMO');
 
   // Cache the session for later journeys (capture, imports).
   const raw = await page.evaluate(() => ({ t: window.localStorage.getItem('finly.auth.tokens'), u: window.localStorage.getItem('finly.auth.user') }));
@@ -85,9 +85,10 @@ test('J1+J2: new user onboarding with BCA, expense, transfer with fee, edit, del
   expect(bca!.balanceMinor).toBe(100_000_000);
   await expect(page.getByTestId('home-net-worth')).toHaveText('Rp 1.000.000');
 
-  // A GoPay account (Rp 100.000) for the transfer.
-  await page.getByTestId('home-see-accounts').click();
-  await page.getByTestId('accounts-add').click();
+  // A GoPay account (Rp 100.000) for the transfer: Dompet > Akun Baru.
+  await page.getByTestId('tab-dompet').click();
+  await expect(page.getByTestId('dompet-card-BCA')).toBeVisible();
+  await page.getByTestId('dompet-add-account').click();
   await page.getByTestId('account-type-ewallet').click();
   await page.getByTestId('account-provider').click();
   await page.getByTestId('registry-gopay').click();
@@ -101,7 +102,8 @@ test('J1+J2: new user onboarding with BCA, expense, transfer with fee, edit, del
   await page.goto('/beranda');
   const spend0 = rupiahToMinor(await page.getByTestId('home-month-spend').innerText());
   expect(spend0).toBe(0);
-  await page.getByTestId('home-record').click();
+  await page.getByTestId('tab-catat').click();
+  await page.getByTestId('record-expense').click();
   await expect(page.getByTestId('tx-new-screen')).toBeVisible();
   for (const key of ['5', '0', 'rb']) await page.getByTestId(`tx-amount-key-${key}`).click();
   await expect(page.getByTestId('tx-amount-field')).toHaveValue('50rb');
@@ -116,7 +118,8 @@ test('J1+J2: new user onboarding with BCA, expense, transfer with fee, edit, del
   // Transfer BCA -> GoPay Rp 200.000 with a Rp 2.500 fee.
   await page.goto('/beranda');
   await expect(page.getByTestId('home-month-spend')).toHaveText('Rp 50.000');
-  await page.getByTestId('home-transfer').click();
+  await page.getByTestId('tab-catat').click();
+  await page.getByTestId('record-transfer').click();
   await expect(page.getByTestId('tx-new-screen')).toBeVisible();
   for (const key of ['2', '0', '0', 'rb']) await page.getByTestId(`tx-amount-key-${key}`).click();
   await page.getByTestId('tx-account').click();
@@ -139,8 +142,9 @@ test('J1+J2: new user onboarding with BCA, expense, transfer with fee, edit, del
   await page.goto('/beranda');
   await expect(page.getByTestId('home-month-spend')).toHaveText('Rp 52.500');
 
-  // The list shows both; the transfer row reads as a transfer.
-  await page.getByTestId('tab-transaksi').click();
+  // The list shows both; the transfer row reads as a transfer (Aktivitas > search opens the full list).
+  await page.getByTestId('tab-aktivitas').click();
+  await page.getByTestId('aktivitas-search').click();
   await expect(page.getByTestId('transaksi-screen')).toBeVisible();
   const expenseRow = page.getByRole('button', { name: new RegExp(merchant) });
   await expect(expenseRow).toContainText('-Rp 50.000');

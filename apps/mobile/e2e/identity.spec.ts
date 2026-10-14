@@ -47,7 +47,9 @@ async function newUser(page: Page, displayName: string, goals?: ('auto_capture' 
 }
 
 async function openSecurity(page: Page) {
-  await page.getByTestId('tab-akun').click();
+  // Akun is behind the profile button on Beranda (the phone tab bar shows Beranda, Dompet, Catat, Aktivitas, Laporan).
+  await page.getByTestId('tab-beranda').click();
+  await page.getByTestId('beranda-profile').click();
   await expect(page.getByTestId('akun-screen')).toBeVisible();
   await page.getByTestId('settings-identity-security').click();
   await expect(page.getByTestId('security-screen')).toBeVisible();
@@ -81,7 +83,7 @@ test.describe('identity', () => {
     test.setTimeout(120_000);
     await newUser(page, 'Tono DEMO');
 
-    await page.getByTestId('tab-akun').click();
+    await page.getByTestId('beranda-profile').click();
     await page.getByTestId('akun-profile-card').click();
     await expect(page.getByTestId('profile-screen')).toBeVisible();
     await page.getByTestId('profile-display-name').fill('Tono Baru DEMO');

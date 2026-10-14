@@ -5,7 +5,7 @@
 // dedupes by client id). Items live in the app's storage wrapper (secure
 // storage on native, localStorage on web), one key per item plus an index,
 // and are cleared on sign-out.
-import type { TransactionCreateInput } from '@finly/validation';
+import { PROBLEM_CODE, type TransactionCreateInput } from '@finly/validation';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
@@ -101,7 +101,7 @@ export async function flushOutbox(): Promise<void> {
         sent += 1;
       } catch (error) {
         if (error instanceof NetworkError) break;
-        if (error instanceof ApiError && (error.code === 'idempotency_in_progress' || error.status >= 500 || error.status === 401)) break;
+        if (error instanceof ApiError && (error.code === PROBLEM_CODE.REQUEST_IN_PROGRESS || error.status >= 500 || error.status === 401)) break;
         // The server refused it (for example an archived account): drop it and tell the user.
         await remove(item.id);
         toast.error(errorMessage(error));

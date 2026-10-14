@@ -4,10 +4,13 @@
 // socket.emit('subscribe', { room }, ack); every room join and every module
 // socket event is authorized on the server.
 import type { Server as HttpServer } from 'node:http';
+import { PROBLEM_CODE } from '@finly/validation';
 import { Server, type Socket } from 'socket.io';
 import { authenticateToken, type AuthInfo } from './auth.ts';
 import { log } from './context.ts';
+import type { TCorsOrigins } from './cors.ts';
 import { canAccessBill, isActiveCircleMember } from './access.ts';
+import { serializeError } from './log.ts';
 
 export type RoomAuthorizer = (userId: string, id: string) => Promise<boolean>;
 
@@ -34,15 +37,19 @@ registerRoomAuthorizer('bill', (userId, id) => canAccessBill(userId, id));
 
 const ROOM_RE = /^([a-z_]+):([0-9a-f-]{36})$/;
 
-export function attachRealtime(server: HttpServer, corsOrigins: string): Server {
-  const origin = corsOrigins === '*' ? true : corsOrigins.split(',').map((o) => o.trim());
+export function attachRealtime(server: HttpServer, origin: TCorsOrigins): Server {
   io = new Server(server, { path: '/socket.io', cors: { origin, credentials: true }, serveClient: false });
   io.use(async (socket, next) => {
     const token = (socket.handshake.auth as { token?: unknown } | undefined)?.token;
-    const auth = typeof token === 'string' ? await authenticateToken(token) : null;
-    if (!auth) return next(new Error('unauthorized'));
-    socket.data = { auth };
-    next();
+    try {
+      const auth = typeof token === 'string' ? await authenticateToken(token) : null;
+      if (!auth) return next(new Error(PROBLEM_CODE.UNAUTHENTICATED));
+      socket.data = { auth };
+      next();
+    } catch (error) {
+      log().error({ err: serializeError(error) }, 'socket_auth_failed');
+      next(new Error(PROBLEM_CODE.INTERNAL_ERROR));
+    }
   });
   io.on('connection', (raw) => {
     const socket = raw as AuthedSocket;
@@ -52,13 +59,14 @@ export function attachRealtime(server: HttpServer, corsOrigins: string): Server 
       const room = typeof payload === 'object' && payload !== null ? (payload as { room?: unknown }).room : undefined;
       const match = typeof room === 'string' ? ROOM_RE.exec(room) : null;
       const authorize = match ? authorizers.get(match[1] ?? '') : undefined;
-      if (!match || !authorize) return ack?.({ ok: false, error: 'invalid_room' });
+      if (!match || !authorize) return ack?.({ ok: false, error: PROBLEM_CODE.INVALID_ROOM });
       try {
-        if (!(await authorize(userId, match[2] ?? ''))) return ack?.({ ok: false, error: 'forbidden' });
+        if (!(await authorize(userId, match[2] ?? ''))) return ack?.({ ok: false, error: PROBLEM_CODE.FORBIDDEN });
         await socket.join(room as string);
         ack?.({ ok: true });
-      } catch {
-        ack?.({ ok: false, error: 'internal_error' });
+      } catch (error) {
+        log().error({ roomKind: match[1], err: serializeError(error) }, 'socket_subscribe_failed');
+        ack?.({ ok: false, error: PROBLEM_CODE.INTERNAL_ERROR });
       }
     });
     socket.on('unsubscribe', (payload: unknown) => {
@@ -69,7 +77,7 @@ export function attachRealtime(server: HttpServer, corsOrigins: string): Server 
       try {
         handler(socket);
       } catch (error) {
-        log().error({ err: { message: (error as Error).message } }, 'socket_handler_failed');
+        log().error({ err: serializeError(error) }, 'socket_handler_failed');
       }
     }
   });

@@ -110,11 +110,18 @@ export function useSettlementRealtime(): void {
   });
 }
 
-/** Picks an image and uploads it to /v1/files with the given purpose; returns the file id, a local preview URI and the picked asset. */
-export async function pickAndUpload(purpose: 'qris' | 'proof'): Promise<{ fileId: string; previewUri: string; asset: ImagePicker.ImagePickerAsset } | null> {
+/**
+ * Picks an image and uploads it to /v1/files with the given purpose; returns the file id, a local preview URI and the picked asset.
+ * `onPicked` runs once an image is chosen, before the upload starts (to show a busy state).
+ */
+export async function pickAndUpload(
+  purpose: 'qris' | 'proof',
+  onPicked?: () => void,
+): Promise<{ fileId: string; previewUri: string; asset: ImagePicker.ImagePickerAsset } | null> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false });
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
+  onPicked?.();
   // The API needs "purpose" before "file" in the multipart body.
   const form = await imageForm(asset, 'file', { purpose });
   const file = await api.post<{ id: string }>('/v1/files', form, { idempotencyKey: true });

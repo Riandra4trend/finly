@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { isHovered } from './layout';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
@@ -59,7 +60,7 @@ export function Card({ children, title, action, onPress, accessibilityLabel, pad
         accessibilityLabel={accessibilityLabel ?? title}
         onPress={onPress}
         testID={testID}
-        style={({ pressed }) => [cardStyle, pressed ? { opacity: 0.85 } : null]}
+        style={(state) => [cardStyle, state.pressed ? { opacity: 0.85 } : isHovered(state) ? { borderColor: colors.primary } : null]}
       >
         {header}
         {children}

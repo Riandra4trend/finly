@@ -5,7 +5,9 @@
   "description": "Capture parsing (F1): declarative parser templates, Indonesian normalizers, heuristic extractor and dedupe fingerprints. Pure TypeScript for the phone and the server",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./corpus": "./src/corpus.ts",
+    "./samples": "./src/samples.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

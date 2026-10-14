@@ -128,7 +128,7 @@ describe('notifications and realtime', () => {
   }
 
   it('rejects sockets without a valid token', async () => {
-    await expect(client({ ...andi, accessToken: 'bad' })).rejects.toThrow('unauthorized');
+    await expect(client({ ...andi, accessToken: 'bad' })).rejects.toThrow('unauthenticated');
   });
 
   it('delivers notifications to user rooms and activity only to circle members', async () => {

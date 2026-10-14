@@ -334,6 +334,16 @@
     "self_claim_off": "Item picking is closed.",
     "only_creator_can_edit": "Only the bill's creator can change it.",
     "category_not_found": "Category not found.",
-    "paying_account_already_set": "The paying account is already chosen."
+    "paying_account_already_set": "The paying account is already chosen.",
+    "bill_needs_payer": "Choose who paid, or add yourself to the bill.",
+    "duplicate_item": "There is a duplicate item.",
+    "duplicate_participant": "The same person is on the bill twice.",
+    "duplicate_assignment": "An item is split with the same person twice.",
+    "duplicate_charge": "A charge was added twice.",
+    "duplicate_discount": "A discount was added twice.",
+    "duplicate_payer": "The same payer was added twice.",
+    "item_not_found": "This item no longer exists.",
+    "not_a_payer": "Only someone who paid can choose a paying account.",
+    "only_creator_can_publish": "Only the bill creator can publish this bill."
   }
 }

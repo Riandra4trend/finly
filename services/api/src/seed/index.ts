@@ -8,4 +8,5 @@ export const seedSteps: SeedStep[] = [
   (await import('./money.ts')).default,
   (await import('./bills.ts')).default,
   (await import('./capture.ts')).default,
+  (await import('./demo-month.ts')).default,
 ];

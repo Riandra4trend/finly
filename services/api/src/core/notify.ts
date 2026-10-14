@@ -10,6 +10,7 @@ import { NotificationPayload, REALTIME_EVENTS, type NotificationPayloadInput } f
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { log } from './context.ts';
 import { db, type DbOrTx } from './db.ts';
+import { serializeError } from './log.ts';
 import { emitToUser } from './realtime.ts';
 
 export interface PushMessage {
@@ -85,6 +86,6 @@ export async function notify(userIds: readonly string[], payload: NotificationPa
   try {
     await pushProvider.send(list, { title: p.title, body: p.body, data: p.data });
   } catch (error) {
-    log().warn({ err: { message: (error as Error).message } }, 'push_failed');
+    log().warn({ provider: pushProvider.name, pushTokens: list.length, err: serializeError(error) }, 'push_failed');
   }
 }

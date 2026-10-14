@@ -27,6 +27,7 @@ import { log } from '../../core/context.ts';
 import { db, type DbOrTx } from '../../core/db.ts';
 import { errors } from '../../core/errors.ts';
 import { readFileContent } from '../../core/files.ts';
+import { serializeError } from '../../core/log.ts';
 import { notify } from '../../core/notify.ts';
 import { holderInitials, visiblePaymentMethods } from '../../core/payment-visibility.ts';
 import { invalidate } from '../../core/realtime.ts';
@@ -94,7 +95,7 @@ export async function decodeQrisFile(ownerUserId: string, fileId: string): Promi
     payload = jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
   } catch (error) {
     if (error instanceof Error && 'status' in error) throw error;
-    log().warn({ fileId, code: 'qris_decode_failed' }, 'qris decode failed');
+    log().warn({ fileId, mime: file.mime, err: serializeError(error) }, 'qris_decode_failed');
     throw errors.unprocessable('qris_unreadable');
   }
   if (!payload) throw errors.unprocessable('qris_unreadable');

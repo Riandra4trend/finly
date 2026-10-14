@@ -34,7 +34,8 @@ test('record, find, recategorize, delete with undo, and transfer', async ({ page
 
   // Amount-first expense: 45rb, a category chip, a merchant, Simpan.
   const merchant = `Kopi E2E ${Date.now() % 100000}`;
-  await page.getByTestId('home-record').click();
+  await page.getByTestId('tab-catat').click();
+  await page.getByTestId('record-expense').click();
   await expect(page.getByTestId('tx-new-screen')).toBeVisible();
   for (const key of ['4', '5', 'rb']) await page.getByTestId(`tx-amount-key-${key}`).click();
   await expect(page.getByTestId('tx-amount-field')).toHaveValue('45rb');
@@ -43,8 +44,9 @@ test('record, find, recategorize, delete with undo, and transfer', async ({ page
   await page.getByTestId('tx-save').click();
   await expect(page.getByTestId('toast').filter({ hasText: 'Transaksi tersimpan' })).toBeVisible();
 
-  // Find it in Transaksi by search; open the detail with its provenance.
-  await page.getByTestId('tab-transaksi').click();
+  // Find it in Transaksi (Aktivitas > search) by search; open the detail with its provenance.
+  await page.getByTestId('tab-aktivitas').click();
+  await page.getByTestId('aktivitas-search').click();
   await expect(page.getByTestId('transaksi-screen')).toBeVisible();
   await page.getByTestId('transaksi-search').fill(merchant);
   const row = page.getByRole('button', { name: new RegExp(merchant) });
@@ -88,11 +90,14 @@ test('record, find, recategorize, delete with undo, and transfer', async ({ page
   // Transfer between own accounts: never spending.
   await page.getByTestId('tab-beranda').click();
   const spendBefore = await page.getByTestId('home-month-spend').innerText();
-  await page.getByTestId('home-transfer').click();
+  await page.getByTestId('tab-catat').click();
+  await page.getByTestId('record-transfer').click();
   await expect(page.getByTestId('tx-new-screen')).toBeVisible();
   for (const key of ['1', '0', '0', 'rb']) await page.getByTestId(`tx-amount-key-${key}`).click();
   await page.getByTestId('tx-account').click();
   await page.getByTestId('account-option-Mandiri').click();
+  // The first picker slides out before the second opens (as in J2), so only one list is on screen.
+  await expect(page.getByTestId('account-option-Mandiri')).toHaveCount(0);
   await page.getByTestId('tx-to-account').click();
   await page.getByTestId('account-option-DANA').click();
   await page.getByTestId('tx-save').click();
@@ -105,7 +110,7 @@ test('add an account, update saldo, and browse categories', async ({ page }) => 
   test.setTimeout(120_000);
   await signInByEmail(page, 'budi@example.com');
 
-  await page.getByTestId('tab-akun').click();
+  await page.getByTestId('beranda-profile').click();
   await page.getByTestId('settings-accounts').click();
   await expect(page.getByTestId('accounts-screen')).toBeVisible();
   await page.getByTestId('accounts-add').click();

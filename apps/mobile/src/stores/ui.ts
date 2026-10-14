@@ -7,9 +7,14 @@ import { storage } from '@/lib/storage';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+/** The redesign is dark first; Preferensi still offers Terang and Ikuti sistem. */
+export const DEFAULT_THEME: ThemePreference = 'dark';
+
 interface UiPrefs {
   privacyMode: boolean;
   themePreference: ThemePreference;
+  /** Set once the user picks a theme; earlier saves stored "system" without a choice. */
+  themeChosen?: boolean;
   locale: Locale;
 }
 
@@ -24,15 +29,21 @@ interface UiState extends UiPrefs {
 
 const KEY = 'ui.prefs';
 
+const themeFrom = (saved: Partial<UiPrefs> | null): ThemePreference => {
+  if (saved?.themePreference === 'light' || saved?.themePreference === 'dark') return saved.themePreference;
+  return saved?.themePreference === 'system' && saved.themeChosen === true ? 'system' : DEFAULT_THEME;
+};
+
 export const useUiStore = create<UiState>()((set, get) => {
   const persist = () => {
-    const { privacyMode, themePreference, locale } = get();
-    void storage.setJson(KEY, { privacyMode, themePreference, locale } satisfies UiPrefs);
+    const { privacyMode, themePreference, themeChosen, locale } = get();
+    void storage.setJson(KEY, { privacyMode, themePreference, themeChosen, locale } satisfies UiPrefs);
   };
   return {
     hydrated: false,
     privacyMode: false,
-    themePreference: 'system',
+    themePreference: DEFAULT_THEME,
+    themeChosen: false,
     locale: DEFAULT_LOCALE,
     setPrivacyMode(on) {
       set({ privacyMode: on });
@@ -43,7 +54,7 @@ export const useUiStore = create<UiState>()((set, get) => {
       persist();
     },
     setThemePreference(themePreference) {
-      set({ themePreference });
+      set({ themePreference, themeChosen: true });
       persist();
     },
     setLocale(locale) {
@@ -55,8 +66,8 @@ export const useUiStore = create<UiState>()((set, get) => {
       set({
         hydrated: true,
         privacyMode: saved?.privacyMode === true,
-        themePreference:
-          saved?.themePreference === 'light' || saved?.themePreference === 'dark' ? saved.themePreference : 'system',
+        themePreference: themeFrom(saved),
+        themeChosen: saved?.themeChosen === true || saved?.themePreference === 'light' || saved?.themePreference === 'dark',
         locale: isLocale(saved?.locale) ? saved.locale : deviceLocale,
       });
     },

@@ -12,6 +12,7 @@ import { config, log } from '../../core/context.ts';
 import { encryptField } from '../../core/crypto.ts';
 import { db, type Tx } from '../../core/db.ts';
 import { isUniqueViolation } from '../../core/errors.ts';
+import { serializeError } from '../../core/log.ts';
 import { emitToUser, invalidate } from '../../core/realtime.ts';
 import { suggestSettlementMatch, type SettlementMatch } from '../../core/settlement-match.ts';
 import { tryAutoConfirm } from '../review-inbox/service.ts';
@@ -258,7 +259,10 @@ export async function ingestCandidates(userId: string, inputs: readonly CaptureC
             occurredAt: occurredAt.toISOString(),
             counterpartyName: input.counterpartyName ?? null,
             captureCandidateId: candidateId,
-          }).catch(() => null)
+          }).catch((error: unknown) => {
+            log().warn({ candidateId, err: serializeError(error) }, 'capture_settlement_match_failed');
+            return null;
+          })
         : null;
     try {
       const result = await ingestOne(userId, prepared, settlement, candidateId);
@@ -292,7 +296,7 @@ export async function ingestCandidates(userId: string, inputs: readonly CaptureC
 
   if (options.autoConfirm !== false) {
     for (const id of created) {
-      await tryAutoConfirm(userId, id).catch((err: unknown) => log().warn({ candidateId: id, code: (err as { code?: string }).code }, 'auto-confirm failed'));
+      await tryAutoConfirm(userId, id).catch((err: unknown) => log().warn({ candidateId: id, err: serializeError(err) }, 'capture_auto_confirm_failed'));
     }
   }
   if (results.some((r) => r.status !== 'rejected')) {

@@ -258,7 +258,7 @@ export async function retryScan(userId: string, scanId: string): Promise<Receipt
   return scanView(userId, scanId);
 }
 
-/** POST /v1/receipts/scans/:id/notify: "Proses di latar belakang" — notify when done. */
+/** POST /v1/receipts/scans/:id/notify: "Proses di latar belakang" (notify when done). */
 export async function notifyWhenDone(userId: string, scanId: string): Promise<ReceiptScan> {
   const { scan } = await loadScan(userId, scanId);
   await db.update(receiptExtractions).set({ notifyWhenDone: true }).where(eq(receiptExtractions.id, scan.id));

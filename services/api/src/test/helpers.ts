@@ -13,6 +13,7 @@ import { buildApp } from '../app.ts';
 import { loadConfig, type Config } from '../config.ts';
 import { createSession, issueStepUpToken } from '../core/auth.ts';
 import { setContext } from '../core/context.ts';
+import type { TLogger } from '../core/logger.ts';
 import type { App } from '../core/module.ts';
 
 export interface TestUser {
@@ -38,12 +39,22 @@ export interface TestApp {
 
 let counter = 0;
 
-export async function createTestApp(options: { realtime?: boolean; env?: Record<string, string> } = {}): Promise<TestApp> {
+export interface TestAppOptions {
+  realtime?: boolean;
+  env?: Record<string, string>;
+  /** A logger writing to a test stream, to assert on log lines (default: no logging). */
+  logger?: TLogger;
+  /** Extra routes registered before the app is ready (error-boundary tests). */
+  routes?: (app: App) => void;
+}
+
+export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const dataDir = mkdtempSync(join(tmpdir(), 'finly-api-test-'));
   const config = loadConfig({ NODE_ENV: 'test', FINLY_DATA_DIR: dataDir, LOG_LEVEL: 'silent', ...options.env });
   const database = await openTestDatabase();
-  setContext({ config, database, log: { info() {}, warn() {}, error() {}, debug() {} } });
-  const app = await buildApp({ config, realtime: options.realtime ?? false, logger: false });
+  setContext({ config, database, log: options.logger ?? { info() {}, warn() {}, error() {}, debug() {} } });
+  const app = await buildApp({ config, realtime: options.realtime ?? false, logger: options.logger ?? false });
+  options.routes?.(app);
   await app.ready();
 
   return {

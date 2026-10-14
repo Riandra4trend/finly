@@ -147,9 +147,10 @@ test.describe('lifecycle against the real API', () => {
     await page.getByTestId('lifecycle-edit-reason').fill('Tambah kerupuk');
     await page.getByTestId('lifecycle-edit-submit').click();
 
-    await expect(page.getByTestId('bill-published')).toBeVisible();
-    await expect(page.getByTestId('bill-detail-total')).toHaveText('Rp 160.000');
-    await expect(page.getByTestId('lifecycle-history')).toContainText('Tambah kerupuk');
+    // Web keeps the earlier bill screen mounted (hidden) under the new one, as in J8: check the visible copy.
+    await expect(page.getByTestId('bill-published').filter({ visible: true })).toBeVisible();
+    await expect(page.getByTestId('bill-detail-total').filter({ visible: true })).toHaveText('Rp 160.000');
+    await expect(page.getByTestId('lifecycle-history').filter({ visible: true })).toContainText('Tambah kerupuk');
   });
 
   test('participant: declines with "Bukan tagihanku"', async ({ page }) => {

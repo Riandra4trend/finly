@@ -5,11 +5,13 @@ import { z } from 'zod';
 import { AccountSubtype } from './accounts.ts';
 import { AmountMinor, Currency, Id, IsoDate, IsoDateTime, WholeRupiahMinor } from './common.ts';
 import { Direction } from './captures.ts';
+import { TransactionLocation, TransactionLocationInput } from './location.ts';
 
 const PositiveWholeRupiah = WholeRupiahMinor.refine((v) => v > 0, 'amount_must_be_positive');
 const NonNegativeWholeRupiah = WholeRupiahMinor.refine((v) => v >= 0, 'amount_must_not_be_negative');
 const HexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'invalid_color');
 const DayOfMonth = z.number().int().min(1).max(31);
+const AccountPurpose = z.string().trim().max(40);
 
 /** A tag such as "bali2026" (typed with or without "#"), stored lowercase without "#". */
 export const Tag = z
@@ -57,6 +59,8 @@ export const AccountView = z.object({
   statementDay: z.number().int().nullable(),
   dueDay: z.number().int().nullable(),
   color: z.string().nullable(),
+  /** What the account is for, as the user labels it ("Rekening Utama", "Tabungan"). */
+  purpose: z.string().nullable(),
   sortOrder: z.number().int(),
   isArchived: z.boolean(),
   version: z.number().int(),
@@ -89,6 +93,7 @@ export const AccountCreateInput = z
     statementDay: DayOfMonth.nullish(),
     dueDay: DayOfMonth.nullish(),
     color: HexColor.nullish(),
+    purpose: AccountPurpose.nullish(),
   })
   .refine((v) => v.registryEntryId == null || v.subtype === 'bank' || v.subtype === 'ewallet' || v.subtype === 'credit_card' || v.subtype === 'paylater', {
     message: 'registry_not_allowed',
@@ -104,6 +109,7 @@ export const AccountUpdateInput = z.object({
   statementDay: DayOfMonth.nullish(),
   dueDay: DayOfMonth.nullish(),
   color: HexColor.nullish(),
+  purpose: AccountPurpose.nullish(),
   sortOrder: z.number().int().min(0).max(10_000).optional(),
   /** Optimistic concurrency: 409 version_conflict when stale. */
   expectedVersion: z.number().int().optional(),
@@ -237,6 +243,8 @@ export const TransactionView = z.object({
   type: TransactionType,
   status: z.enum(['posted', 'pending_review', 'void']),
   source: z.string(),
+  /** Recorded from a notification or an email by one of the user's auto-confirm rules, without a review (also after a later edit). */
+  autoConfirmed: z.boolean(),
   occurredAt: IsoDateTime,
   /** Local day in the user's timezone. */
   day: IsoDate,
@@ -260,6 +268,8 @@ export const TransactionView = z.object({
     refundOfEntryId: Id.nullable(),
   }),
   attachmentFileId: Id.nullable(),
+  /** Where the payment happened (optional). */
+  location: TransactionLocation.nullable(),
   /** Amount, account, date, type and category can be changed here (not for bill or settlement postings). */
   editable: z.boolean(),
   deletable: z.boolean(),
@@ -316,6 +326,8 @@ export const TransactionDetail = TransactionView.extend({
     channel: z.string(),
     sourceName: z.string().nullable(),
     at: IsoDateTime,
+    /** Confirmed by one of the user's auto-confirm rules, without a review. */
+    autoConfirmed: z.boolean().optional(),
   }),
   history: z.array(TransactionHistoryItem),
   refunds: z.array(z.object({ id: Id, amountMinor: AmountMinor, occurredAt: IsoDateTime })),
@@ -344,6 +356,7 @@ export const TransactionCreateInput = z
     note: z.string().trim().max(500).nullish(),
     tags: z.array(Tag).max(10).default([]),
     attachmentFileId: Id.nullish(),
+    location: TransactionLocationInput.nullish(),
   })
   .refine((v) => v.type !== 'transfer' || (v.toAccountId != null && v.toAccountId !== v.accountId), {
     message: 'transfer_needs_two_accounts',
@@ -364,6 +377,8 @@ export const TransactionEditInput = z.object({
   note: z.string().trim().max(500).nullish(),
   tags: z.array(Tag).max(10).optional(),
   attachmentFileId: Id.nullish(),
+  /** null removes the location. */
+  location: TransactionLocationInput.nullish(),
 });
 export type TransactionEditInput = z.input<typeof TransactionEditInput>;
 
@@ -419,6 +434,8 @@ export const MoneySummary = z.object({
   assetsMinor: AmountMinor,
   liabilitiesMinor: AmountMinor,
   netWorthMinor: AmountMinor,
+  /** Net worth now minus net worth 7 days ago (posted entries only). */
+  weekChangeMinor: AmountMinor,
   byType: z.array(z.object({ subtype: AccountSubtype, type: z.enum(['asset', 'liability']), totalMinor: AmountMinor, count: z.number().int() })),
   month: z.object({
     /** "YYYY-MM" in the user's timezone. */

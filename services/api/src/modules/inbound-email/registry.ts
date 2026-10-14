@@ -1,7 +1,7 @@
 // The source registry as the server-side channels (email, imports) see it:
 // capture-core's registryForParsing() (verified identifiers only, DEMO
-// sources and templates outside production) plus, outside production, a DEMO
-// sender domain for the DEMO bank. No real sender domain is verified yet
+// sources and templates outside production) plus, outside production, DEMO
+// sender domains for the DEMO bank and the DEMO e-wallet. No real sender domain is verified yet
 // (VERIFIED_FACTS, GAP-045), so real sources accept no email until the
 // registry is updated from evidence.
 import type { RegistryRelease, RegistrySource } from '@finly/parsers';
@@ -13,7 +13,10 @@ import { registryForParsing, resetSourceCache } from '../captures/lib.ts';
  * (RFC 2606), so no real mail can come from it. It lets the email channel be
  * exercised end to end with the DEMO templates and a locally signed DKIM key.
  */
-export const DEMO_EMAIL_SENDERS: readonly { sourceCode: string; domains: string[] }[] = [{ sourceCode: 'demo_bank', domains: ['demo-bank.example'] }];
+export const DEMO_EMAIL_SENDERS: readonly { sourceCode: string; domains: string[] }[] = [
+  { sourceCode: 'demo_bank', domains: ['demo-bank.example'] },
+  { sourceCode: 'demo_ewallet', domains: ['demo-ewallet.example'] },
+];
 
 export function demoAllowed(): boolean {
   return config().NODE_ENV !== 'production';

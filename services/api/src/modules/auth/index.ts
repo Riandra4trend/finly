@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authOf, createSession, requireAuth, revokeSession, rotateRefreshToken } from '../../core/auth.ts';
+import { clientIp } from '../../core/client-ip.ts';
 import { blindIndex } from '../../core/crypto.ts';
 import { db } from '../../core/db.ts';
 import { errors } from '../../core/errors.ts';
@@ -32,7 +33,7 @@ export default defineModule({
       { schema: { body: OtpRequestInput, response: { 200: OtpRequestResult } } },
       async (request) => {
         const { channel, destination } = request.body;
-        return issueOtpChallenge({ channel, destination, ip: request.ip, installationId: installationIdOf(request), purpose: 'sign_in' });
+        return issueOtpChallenge({ channel, destination, ip: clientIp(request), installationId: installationIdOf(request), purpose: 'sign_in' });
       },
     );
 

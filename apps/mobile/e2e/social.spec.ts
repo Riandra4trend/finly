@@ -80,7 +80,7 @@ test.describe('social journeys', () => {
 
     // Circle tab → create a circle.
     const circleName = `Kos E2E ${Date.now() % 100000}`;
-    await citra.getByTestId('tab-circle').click();
+    await citra.getByTestId('home-shortcut-circle').click();
     await expect(citra.getByTestId('circle-screen')).toBeVisible();
     await citra.getByTestId('circle-create').click();
     await citra.getByTestId('circle-new-name').fill(circleName);

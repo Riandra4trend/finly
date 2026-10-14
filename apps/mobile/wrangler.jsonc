@@ -1,0 +1,15 @@
+// Cloudflare Workers Static Assets for the Expo web export (no Worker script).
+// Build first (pnpm --filter @finly/mobile build:web), then deploy from the
+// repository root: pnpm dlx wrangler@4.149.0 deploy --config apps/mobile/wrangler.jsonc
+// (or make web-deploy). See docs/operations/deployment.md.
+{
+  "name": "finly-web",
+  "compatibility_date": "2025-10-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "finly.weaveward.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

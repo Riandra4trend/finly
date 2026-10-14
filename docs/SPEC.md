@@ -476,4 +476,4 @@ Each feature lists its goal, behavior, rules and acceptance criteria. The accept
 - Recurring rules for expenses and income: kos or rent, installments (cicilan), electricity (postpaid bills or prepaid tokens), water, internet, BPJS, insurance, subscriptions and salary.
 - Schedules: monthly on a given day (safe at month end), weekly, yearly or every N days; fixed or variable amounts; reminders three days before, one day before and on the …
 
-> **[SPEC INCOMPLETE — TEXT MISSING FROM HERE]** The copy of this spec that was pasted into the agent session was cut off at 50,000 characters at this point, in the middle of F15. The rest of F15, all of F16 to F21, and Sections 7 onward are missing. Restore them from the original file before this spec is used for planning.
+> **[SPEC INCOMPLETE: TEXT MISSING FROM HERE]** The copy of this spec that was pasted into the agent session was cut off at 50,000 characters at this point, in the middle of F15. The rest of F15, all of F16 to F21, and Sections 7 onward are missing. Restore them from the original file before this spec is used for planning.

@@ -1,6 +1,7 @@
 // Small display helpers for bills: status tones, dates, due dates.
 import type { BillDetail, BillSummary, ObligationStatus } from '@finly/validation';
 
+import { NOT_SET } from '@/lib/format';
 import type { BadgeTone } from '@/ui';
 
 export const OBLIGATION_TONE: Record<ObligationStatus, BadgeTone> = {
@@ -39,11 +40,11 @@ export function dueInDays(days: number): string {
 }
 
 export function participantName(bill: BillDetail, participantId: string | null | undefined): string {
-  return bill.participants.find((p) => p.id === participantId)?.displayName ?? '—';
+  return bill.participants.find((p) => p.id === participantId)?.displayName ?? NOT_SET;
 }
 
 export function userName(bill: BillDetail, userId: string | null | undefined): string {
-  if (!userId) return '—';
+  if (!userId) return NOT_SET;
   if (bill.creatorId === userId) return bill.creator.displayName;
-  return bill.participants.find((p) => p.userId === userId)?.displayName ?? '—';
+  return bill.participants.find((p) => p.userId === userId)?.displayName ?? NOT_SET;
 }

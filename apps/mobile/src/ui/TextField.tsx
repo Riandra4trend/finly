@@ -19,7 +19,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   { label, error, hint, left, right, hideLabel, onFocus, onBlur, editable = true, ...inputProps },
   ref,
 ) {
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, radius, scheme, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.negative : focused ? colors.primary : colors.border;
   return (
@@ -47,6 +47,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
           accessibilityLabel={label}
           accessibilityHint={hint}
           placeholderTextColor={colors.textSubtle}
+          keyboardAppearance={scheme}
           editable={editable}
           onFocus={(e) => {
             setFocused(true);
@@ -83,6 +84,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // Web: an <input> keeps its intrinsic width (about 20 characters) in a row
+    // unless allowed to shrink, which pushed narrow phone screens sideways.
+    minWidth: 0,
     minHeight: 46,
     paddingVertical: 10,
     // Web: the field border shows focus; drop the browser outline inside it.

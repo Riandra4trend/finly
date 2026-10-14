@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
+import { isHovered } from './layout';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
@@ -83,7 +84,7 @@ export function ListItem({
       disabled={disabled}
       onPress={handlePress}
       testID={testID}
-      style={({ pressed }) => [...rowStyle, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent', opacity: disabled ? 0.5 : 1 }]}
+      style={(state) => [...rowStyle, { backgroundColor: state.pressed || (isHovered(state) && !disabled) ? colors.surfaceAlt : 'transparent', opacity: disabled ? 0.5 : 1 }]}
     >
       {content}
     </Pressable>

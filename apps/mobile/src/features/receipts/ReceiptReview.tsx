@@ -10,7 +10,7 @@ import { receiptDraftTotals, type BillChargeInput, type BillDiscountInput, type 
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { billKeys, fetchBill } from '@/features/bills/api';
 import { ChargeSheet, DiscountSheet, newCharge, newDiscount } from '@/features/bills/components/ChargeSheet';
@@ -18,7 +18,7 @@ import { ItemSheet } from '@/features/bills/components/ItemSheet';
 import { emptyItem } from '@/features/bills/draft';
 import { errorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/money';
-import { Amount, AmountInput, Badge, Button, Card, confirm, IconButton, Screen, SectionHeader, SwitchRow, Text, TextField, toast, useTheme } from '@/ui';
+import { Amount, AmountInput, Badge, Button, Card, confirm, IconButton, Screen, SectionHeader, SwitchRow, Text, TextField, toast, useLayout, useTheme } from '@/ui';
 
 import { applyToBill, receiptKeys, receiptsApi } from './api';
 import { ReceiptImage, type Overlay } from './ReceiptImage';
@@ -85,7 +85,9 @@ export function ReceiptReview({ scan }: { scan: ReceiptScan }) {
   const { t, locale } = useT('receipts');
   const { t: tb } = useT('bills');
   const { colors, spacing, radius } = useTheme();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth, sideNavWidth } = useLayout();
+  // Desktop and large tablets: the photo and the list side by side.
+  const twoPane = windowWidth - sideNavWidth >= 900;
   const queryClient = useQueryClient();
   const { draft, draftRef, update, saveNow, saveState } = useReviewDraft(scan);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -201,6 +203,8 @@ export function ReceiptReview({ scan }: { scan: ReceiptScan }) {
     borderRadius: radius.md,
     backgroundColor: selectedId === id ? colors.primarySoft : 'transparent',
   });
+  // The row's select area; its edit button sits beside it (a button inside a button is invalid HTML on the web).
+  const rowTap = { flex: 1, minWidth: 0, flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing.sm, alignSelf: 'stretch' as const };
 
   return (
     <Screen
@@ -208,6 +212,7 @@ export function ReceiptReview({ scan }: { scan: ReceiptScan }) {
       title={t('review.title')}
       subtitle={saveState === 'saving' ? t('review.saving') : saveState === 'saved' ? t('review.saved') : saveState === 'error' ? t('review.saveFailed') : undefined}
       scroll={false}
+      width={twoPane ? 'wide' : 'form'}
       testID="receipt-review"
       footer={
         <Button
@@ -221,184 +226,176 @@ export function ReceiptReview({ scan }: { scan: ReceiptScan }) {
         />
       }
     >
-      <View style={{ height: Math.max(220, Math.round(windowHeight * 0.36)) }}>
-        {scan.image ? (
-          <ReceiptImage uri={scan.image.url} width={scan.image.width} height={scan.image.height} overlays={overlays} selectedId={selectedId} onSelect={(o) => void onOverlay(o)} />
-        ) : null}
-      </View>
-
-      <ScrollView ref={listRef} style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled" testID="receipt-review-list">
-        {scan.duplicates.length > 0 ? (
-          <Card testID="receipt-review-duplicate">
-            <Text variant="bodyStrong">{t('duplicate.title')}</Text>
-            {scan.duplicates.map((d) => (
-              <Text key={d.scanId} variant="caption" color="textMuted">
-                {t('duplicate.body', { title: d.billTitle ?? '' })}
-              </Text>
-            ))}
-          </Card>
-        ) : null}
-        {!scan.billId ? (
-          <Card>
-            <Text variant="caption" color="warning" accessibilityRole="alert">
-              {t('review.billGone')}
-            </Text>
-          </Card>
-        ) : null}
-
-        <Card>
-          <View style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-              {badge}
-              {scan.source === 'llm' ? <Badge label={t('review.llm')} tone="info" /> : null}
-            </View>
-            <TextField
-              label={t('review.merchant')}
-              value={draft.merchant ?? ''}
-              onChangeText={(merchant) => update((d) => ({ ...d, merchant: merchant || null }))}
-              maxLength={120}
-              testID="receipt-merchant"
-            />
-            {occurred ? (
-              <Text variant="caption" color="textMuted" testID="receipt-date">
-                {t('review.date', { date: occurred.toLocaleString(locale === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' }) })}
-              </Text>
-            ) : null}
-            {low.size > 0 ? (
-              <Text variant="caption" color="warning">
-                {t('review.lowHint')}
-              </Text>
-            ) : null}
-          </View>
-        </Card>
-
-        <SectionHeader title={t('review.items', { count: draft.items.length })} />
-        <View onLayout={(e) => (sectionY.current.items = e.nativeEvent.layout.y)}>
-          <Card padded={false} testID="receipt-items">
-            {draft.items.length === 0 ? (
-              <Text variant="caption" color="textMuted" style={{ padding: spacing.md }}>
-                {t('review.noItems')}
-              </Text>
-            ) : null}
-            {draft.items.map((item, index) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.name}, ${formatMoney((item.lineTotalMinor ?? item.qty * item.unitPriceMinor) - (item.discountMinor ?? 0))}`}
-                accessibilityState={{ selected: selectedId === item.id }}
-                onPress={() => setSelectedId(item.id)}
-                onLongPress={() => setEditingItem({ item, isNew: false })}
-                onLayout={(e) => rowY.current.set(item.id, { section: 'items', y: e.nativeEvent.layout.y })}
-                style={rowStyle(item.id)}
-                testID={`receipt-item-${index}`}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong" numberOfLines={2}>
-                    {item.name}
-                  </Text>
-                  <Text variant="caption" color="textMuted">
-                    {item.qty > 1 ? `${item.qty} × ${formatMoney(item.unitPriceMinor)}` : t('review.one')}
-                    {item.discountMinor ? ` · ${t('review.lineDiscount', { amount: formatMoney(item.discountMinor) })}` : ''}
-                  </Text>
-                  {low.has(item.id) ? <Badge label={t('review.check')} tone="warning" /> : null}
-                </View>
-                <Amount value={(item.lineTotalMinor ?? item.qty * item.unitPriceMinor) - (item.discountMinor ?? 0)} />
-                <IconButton icon="create-outline" accessibilityLabel={t('review.editItem', { name: item.name })} onPress={() => setEditingItem({ item, isNew: false })} testID={`receipt-item-edit-${index}`} />
-              </Pressable>
-            ))}
-          </Card>
+      <View style={twoPane ? { flex: 1, flexDirection: 'row', gap: spacing.xl } : { flex: 1, gap: spacing.lg }}>
+        <View style={twoPane ? { flex: 1, minWidth: 0 } : { height: Math.max(220, Math.round(windowHeight * 0.36)) }}>
+          {scan.image ? (
+            <ReceiptImage uri={scan.image.url} width={scan.image.width} height={scan.image.height} overlays={overlays} selectedId={selectedId} onSelect={(o) => void onOverlay(o)} />
+          ) : null}
         </View>
-        <Button label={t('review.addItem')} icon="add" variant="secondary" onPress={() => setEditingItem({ item: emptyItem(), isNew: true })} testID="receipt-add-item" />
-        {unusedCount > 0 ? (
-          <Text variant="caption" color="textMuted">
-            {t('review.unusedHint', { count: unusedCount })}
-          </Text>
-        ) : null}
 
-        <SectionHeader title={t('review.charges')} />
-        <View onLayout={(e) => (sectionY.current.charges = e.nativeEvent.layout.y)}>
-          <Card padded={false} testID="receipt-charges">
-            {draft.charges.map((c, index) => (
-              <Pressable
-                key={c.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectedId === c.id }}
-                onPress={() => setSelectedId(c.id)}
-                onLayout={(e) => rowY.current.set(c.id, { section: 'charges', y: e.nativeEvent.layout.y })}
-                style={rowStyle(c.id)}
-                testID={`receipt-charge-${index}`}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text variant="body">
-                    {c.label || tb(`charge.kinds.${c.kind}`)}
-                    {c.rateBps != null ? ` (${(c.rateBps / 100).toLocaleString(locale === 'en' ? 'en-GB' : 'id-ID')}%)` : ''}
-                  </Text>
-                  {low.has(c.id) ? <Badge label={t('review.check')} tone="warning" /> : null}
-                </View>
-                <Amount value={totals.chargeAmounts[c.id] ?? c.amountMinor ?? 0} />
-                <IconButton icon="create-outline" accessibilityLabel={t('review.editCharge')} onPress={() => setEditingCharge({ charge: c, isNew: false })} testID={`receipt-charge-edit-${index}`} />
-              </Pressable>
-            ))}
-            {draft.discounts.map((d, index) => (
-              <Pressable
-                key={d.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectedId === d.id }}
-                onPress={() => setSelectedId(d.id)}
-                onLayout={(e) => rowY.current.set(d.id, { section: 'charges', y: e.nativeEvent.layout.y })}
-                style={rowStyle(d.id)}
-                testID={`receipt-discount-${index}`}
-              >
-                <Text variant="body" style={{ flex: 1 }}>
-                  {d.label || t('review.discount')}
+        <ScrollView ref={listRef} style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled" testID="receipt-review-list">
+          {scan.duplicates.length > 0 ? (
+            <Card testID="receipt-review-duplicate">
+              <Text variant="bodyStrong">{t('duplicate.title')}</Text>
+              {scan.duplicates.map((d) => (
+                <Text key={d.scanId} variant="caption" color="textMuted">
+                  {t('duplicate.body', { title: d.billTitle ?? '' })}
                 </Text>
-                <Text variant="body" color="positive">
-                  {`- ${formatMoney(d.amountMinor ?? 0)}`}
-                </Text>
-                <IconButton icon="create-outline" accessibilityLabel={t('review.editDiscount')} onPress={() => setEditingDiscount({ discount: d, isNew: false })} />
-              </Pressable>
-            ))}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.md }}>
-              <Button label={t('review.addCharge')} size="sm" variant="ghost" icon="add" onPress={() => setEditingCharge({ charge: newCharge(), isNew: true })} testID="receipt-add-charge" />
-              <Button label={t('review.addDiscount')} size="sm" variant="ghost" icon="pricetag-outline" onPress={() => setEditingDiscount({ discount: newDiscount(), isNew: true })} />
-            </View>
-          </Card>
-        </View>
-        <Card padded={false}>
-          <SwitchRow
-            label={t('review.taxInclusive')}
-            hint={t('review.taxInclusiveHint')}
-            value={allTaxInclusive}
-            onValueChange={(v) => update((d) => setTaxInclusive(d, v))}
-            disabled={draft.items.length === 0}
-            testID="receipt-tax-inclusive"
-          />
-        </Card>
+              ))}
+            </Card>
+          ) : null}
+          {!scan.billId ? (
+            <Card>
+              <Text variant="caption" color="warning" accessibilityRole="alert">
+                {t('review.billGone')}
+              </Text>
+            </Card>
+          ) : null}
 
-        <View
-          onLayout={(e) => {
-            sectionY.current.total = e.nativeEvent.layout.y;
-            rowY.current.set('total', { section: 'total', y: 0 });
-          }}
-        >
           <Card>
             <View style={{ gap: spacing.sm }}>
-              <AmountInput
-                label={t('review.printedTotal')}
-                value={draft.printedTotalMinor}
-                onChange={(v) => update((d) => ({ ...d, printedTotalMinor: v }))}
-                keypad={false}
-                testID="receipt-printed-total"
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
+                {badge}
+                {scan.source === 'llm' ? <Badge label={t('review.llm')} tone="info" /> : null}
+                {scan.source === 'vision' ? <Badge label={t('review.vision')} tone="info" testID="receipt-source-vision" /> : null}
+              </View>
+              <TextField
+                label={t('review.merchant')}
+                value={draft.merchant ?? ''}
+                onChangeText={(merchant) => update((d) => ({ ...d, merchant: merchant || null }))}
+                maxLength={120}
+                testID="receipt-merchant"
               />
-              <TotalRow label={t('review.itemsSubtotal')} value={totals.itemsSubtotalMinor} />
-              {totals.discountTotalMinor ? <TotalRow label={t('review.discounts')} value={-totals.discountTotalMinor} /> : null}
-              {totals.chargesTotalMinor ? <TotalRow label={t('review.chargesTotal')} value={totals.chargesTotalMinor} /> : null}
-              <TotalRow label={t('review.computedTotal')} value={totals.computedTotalMinor} strong testID="receipt-computed-total" />
-              {badge}
+              {occurred ? (
+                <Text variant="caption" color="textMuted" testID="receipt-date">
+                  {t('review.date', { date: occurred.toLocaleString(locale === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' }) })}
+                </Text>
+              ) : null}
+              {low.size > 0 ? (
+                <Text variant="caption" color="warning">
+                  {t('review.lowHint')}
+                </Text>
+              ) : null}
             </View>
           </Card>
-        </View>
-      </ScrollView>
+
+          <SectionHeader title={t('review.items', { count: draft.items.length })} />
+          <View onLayout={(e) => (sectionY.current.items = e.nativeEvent.layout.y)}>
+            <Card padded={false} testID="receipt-items">
+              {draft.items.length === 0 ? (
+                <Text variant="caption" color="textMuted" style={{ padding: spacing.md }}>
+                  {t('review.noItems')}
+                </Text>
+              ) : null}
+              {draft.items.map((item, index) => (
+                <View key={item.id} onLayout={(e) => rowY.current.set(item.id, { section: 'items', y: e.nativeEvent.layout.y })} style={rowStyle(item.id)}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.name}, ${formatMoney((item.lineTotalMinor ?? item.qty * item.unitPriceMinor) - (item.discountMinor ?? 0))}`}
+                    accessibilityState={{ selected: selectedId === item.id }}
+                    aria-selected={selectedId === item.id}
+                    onPress={() => setSelectedId(item.id)}
+                    onLongPress={() => setEditingItem({ item, isNew: false })}
+                    style={rowTap}
+                    testID={`receipt-item-${index}`}
+                  >
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="bodyStrong" numberOfLines={2}>
+                        {item.name}
+                      </Text>
+                      <Text variant="caption" color="textMuted">
+                        {item.qty > 1 ? `${item.qty} × ${formatMoney(item.unitPriceMinor)}` : t('review.one')}
+                        {item.discountMinor ? ` · ${t('review.lineDiscount', { amount: formatMoney(item.discountMinor) })}` : ''}
+                      </Text>
+                      {low.has(item.id) ? <Badge label={t('review.check')} tone="warning" /> : null}
+                    </View>
+                    <Amount value={(item.lineTotalMinor ?? item.qty * item.unitPriceMinor) - (item.discountMinor ?? 0)} />
+                  </Pressable>
+                  <IconButton icon="create-outline" accessibilityLabel={t('review.editItem', { name: item.name })} onPress={() => setEditingItem({ item, isNew: false })} testID={`receipt-item-edit-${index}`} />
+                </View>
+              ))}
+            </Card>
+          </View>
+          <Button label={t('review.addItem')} icon="add" variant="secondary" onPress={() => setEditingItem({ item: emptyItem(), isNew: true })} testID="receipt-add-item" />
+          {unusedCount > 0 ? (
+            <Text variant="caption" color="textMuted">
+              {t('review.unusedHint', { count: unusedCount })}
+            </Text>
+          ) : null}
+
+          <SectionHeader title={t('review.charges')} />
+          <View onLayout={(e) => (sectionY.current.charges = e.nativeEvent.layout.y)}>
+            <Card padded={false} testID="receipt-charges">
+              {draft.charges.map((c, index) => (
+                <View key={c.id} onLayout={(e) => rowY.current.set(c.id, { section: 'charges', y: e.nativeEvent.layout.y })} style={rowStyle(c.id)}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: selectedId === c.id }} aria-selected={selectedId === c.id} onPress={() => setSelectedId(c.id)} style={rowTap} testID={`receipt-charge-${index}`}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="body">
+                        {c.label || tb(`charge.kinds.${c.kind}`)}
+                        {c.rateBps != null ? ` (${(c.rateBps / 100).toLocaleString(locale === 'en' ? 'en-GB' : 'id-ID')}%)` : ''}
+                      </Text>
+                      {low.has(c.id) ? <Badge label={t('review.check')} tone="warning" /> : null}
+                    </View>
+                    <Amount value={totals.chargeAmounts[c.id] ?? c.amountMinor ?? 0} />
+                  </Pressable>
+                  <IconButton icon="create-outline" accessibilityLabel={t('review.editCharge')} onPress={() => setEditingCharge({ charge: c, isNew: false })} testID={`receipt-charge-edit-${index}`} />
+                </View>
+              ))}
+              {draft.discounts.map((d, index) => (
+                <View key={d.id} onLayout={(e) => rowY.current.set(d.id, { section: 'charges', y: e.nativeEvent.layout.y })} style={rowStyle(d.id)}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: selectedId === d.id }} aria-selected={selectedId === d.id} onPress={() => setSelectedId(d.id)} style={rowTap} testID={`receipt-discount-${index}`}>
+                    <Text variant="body" style={{ flex: 1 }}>
+                      {d.label || t('review.discount')}
+                    </Text>
+                    <Text variant="body" color="positive">
+                      {`- ${formatMoney(d.amountMinor ?? 0)}`}
+                    </Text>
+                  </Pressable>
+                  <IconButton icon="create-outline" accessibilityLabel={t('review.editDiscount')} onPress={() => setEditingDiscount({ discount: d, isNew: false })} />
+                </View>
+              ))}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.md }}>
+                <Button label={t('review.addCharge')} size="sm" variant="ghost" icon="add" onPress={() => setEditingCharge({ charge: newCharge(), isNew: true })} testID="receipt-add-charge" />
+                <Button label={t('review.addDiscount')} size="sm" variant="ghost" icon="pricetag-outline" onPress={() => setEditingDiscount({ discount: newDiscount(), isNew: true })} />
+              </View>
+            </Card>
+          </View>
+          <Card padded={false}>
+            <SwitchRow
+              label={t('review.taxInclusive')}
+              hint={t('review.taxInclusiveHint')}
+              value={allTaxInclusive}
+              onValueChange={(v) => update((d) => setTaxInclusive(d, v))}
+              disabled={draft.items.length === 0}
+              testID="receipt-tax-inclusive"
+            />
+          </Card>
+
+          <View
+            onLayout={(e) => {
+              sectionY.current.total = e.nativeEvent.layout.y;
+              rowY.current.set('total', { section: 'total', y: 0 });
+            }}
+          >
+            <Card>
+              <View style={{ gap: spacing.sm }}>
+                <AmountInput
+                  label={t('review.printedTotal')}
+                  value={draft.printedTotalMinor}
+                  onChange={(v) => update((d) => ({ ...d, printedTotalMinor: v }))}
+                  keypad={false}
+                  testID="receipt-printed-total"
+                />
+                <TotalRow label={t('review.itemsSubtotal')} value={totals.itemsSubtotalMinor} />
+                {totals.discountTotalMinor ? <TotalRow label={t('review.discounts')} value={-totals.discountTotalMinor} /> : null}
+                {totals.chargesTotalMinor ? <TotalRow label={t('review.chargesTotal')} value={totals.chargesTotalMinor} /> : null}
+                <TotalRow label={t('review.computedTotal')} value={totals.computedTotalMinor} strong testID="receipt-computed-total" />
+                {badge}
+              </View>
+            </Card>
+          </View>
+        </ScrollView>
+      </View>
 
       <ItemSheet
         item={editingItem?.item ?? null}

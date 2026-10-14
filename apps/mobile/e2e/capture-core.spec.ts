@@ -53,8 +53,12 @@ async function dismissDialogs(page: Page) {
   }
 }
 
-/** Loads a DEMO sample in the simulator, makes its reference unique and sends it. */
-async function simulate(page: Page, sample: string, ref: string | null, expectedStatus: string) {
+/**
+ * Loads a DEMO sample in the simulator, makes its reference unique and sends it.
+ * The parse result (template id or "Tebakan umum") shows only until the send,
+ * which clears it for the next capture, so `method` is checked before sending.
+ */
+async function simulate(page: Page, sample: string, ref: string | null, expectedStatus: string, method?: string) {
   await page.goto('/capture/simulate');
   await expect(page.getByTestId('simulate-screen')).toBeVisible();
   await page.getByTestId(`simulate-sample-${sample}`).click();
@@ -64,6 +68,7 @@ async function simulate(page: Page, sample: string, ref: string | null, expected
   }
   await page.getByTestId('simulate-parse').click();
   await expect(page.getByTestId('simulate-result')).toBeVisible();
+  if (method) await expect(page.getByTestId('simulate-method')).toContainText(method);
   await page.getByTestId('simulate-send').click();
   await expect(page.getByTestId(`simulate-status-${expectedStatus}`)).toBeVisible();
 }
@@ -77,8 +82,7 @@ test('notification + email = one card; ask once; undo; remembered account', asyn
   await signIn(page, DEWI);
   const ref = `DMB${String(Date.now()).slice(-8)}`;
 
-  await simulate(page, 'bank_debit', ref, 'created');
-  await expect(page.getByTestId('simulate-method')).toContainText('demo_bank.notif');
+  await simulate(page, 'bank_debit', ref, 'created', 'demo_bank.notif');
   await simulate(page, 'bank_debit_email', ref, 'merged');
 
   await page.getByTestId('simulate-open-inbox').click();
@@ -156,8 +160,7 @@ test('Yang kami baca: pause and resume a channel, delete raw data', async ({ pag
   await expect(page.getByTestId('toast').filter({ hasText: 'dilanjutkan' })).toBeVisible();
 
   // Now it reaches the Review Inbox with low confidence (unknown format).
-  await simulate(page, 'unknown_format', null, 'created');
-  await expect(page.getByTestId('simulate-method')).toContainText('Tebakan umum');
+  await simulate(page, 'unknown_format', null, 'created', 'Tebakan umum');
   await page.getByTestId('simulate-open-inbox').click();
   await expect(card(page, 'Bakmi Jaya').first()).toContainText('Ragu');
 

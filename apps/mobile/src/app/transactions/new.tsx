@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { invalidateMoney, useAccounts, useTransactionMeta } from '@/features/money/api';
 import { emptyFormValues, TransactionForm, type TransactionFormValues } from '@/features/money/components/TransactionForm';
 import { moneyErrorMessage } from '@/features/money/errors';
+import { locationInputOf } from '@/features/money/location/formLocation';
 import { enqueueTransaction } from '@/features/money/outbox';
 import { api, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { EmptyState, LoadingState, Screen, toast } from '@/ui';
@@ -44,6 +45,7 @@ export default function NewTransactionScreen() {
       note: values.note.trim() || null,
       tags: values.tags,
       attachmentFileId: values.attachment?.id ?? null,
+      location: locationInputOf(values.location),
     };
     const key = newIdempotencyKey();
     setSubmitting(true);
