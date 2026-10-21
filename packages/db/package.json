@@ -14,11 +14,11 @@
     "test": "vitest run --maxWorkers=2"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.5.8",
+    "@electric-sql/pglite": "^0.5.10",
     "@finly/domain": "workspace:*",
     "@finly/validation": "workspace:*",
     "drizzle-kit": "^0.31.11",
-    "drizzle-orm": "^0.45.3"
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@finly/tsconfig": "workspace:*",
